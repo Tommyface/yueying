@@ -90,7 +90,6 @@ android {
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     // Lint（P1-16）：CI 跑 lintDebug；存量警告先不阻断构建（abortOnError=false），
     // 新代码仍应在报告里清零自己引入的问题。基线文件待首次 CI 报告后按需生成。
@@ -103,6 +102,14 @@ android {
         // 单测为纯 JVM 逻辑（解析/缓存/契约），不依赖 Android 运行时；
         // android.jar 桩方法返回默认值，避免误触时整套测试崩掉。
         unitTests.isReturnDefaultValues = true
+    }
+}
+
+// Kotlin 2.3 已移除旧 kotlinOptions { jvmTarget = "17" } 写法，
+// 改用 compilerOptions DSL，并保持与 compileOptions 的 Java 17 一致。
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
