@@ -34,6 +34,28 @@ for ln in picked:
 parts = []
 if uniq:
     parts.append("\n".join(uniq[:60]))
+
+# 单测失败详情：解析 JUnit XML 的 failure message（日志里只有
+# 测试名，断言详情在报告里）
+import glob
+import xml.etree.ElementTree as ET
+
+details = []
+for path in sorted(glob.glob(
+        "app/build/test-results/**/TEST-*.xml", recursive=True)):
+    try:
+        root = ET.parse(path).getroot()
+    except Exception:
+        continue
+    for tc in root.iter("testcase"):
+        for fail in list(tc.iter("failure")) + list(tc.iter("error")):
+            msg = (fail.get("message") or "").strip()
+            body = (fail.text or "").strip().splitlines()
+            details.append(
+                f"{tc.get('classname')}.{tc.get('name')}: {msg}\n"
+                + "\n".join(body[:4]))
+if details:
+    parts.append("\n".join(details)[:3500])
 i = text.rfind("FAILURE:")
 if i >= 0:
     # FAILURE 段只取到 * Exception is: 之前，stacktrace 无定位价值
