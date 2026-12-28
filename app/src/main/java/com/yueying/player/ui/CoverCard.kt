@@ -39,14 +39,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.asDrawable
 import coil3.compose.AsyncImage
+import coil3.network.NetworkHeaders
+import coil3.network.httpHeaders
 import coil3.request.crossfade
-import coil3.request.diskCacheKey
-import coil3.request.memoryCacheKey
-import coil3.request.placeholderMemoryCacheKey
-import coil3.request.precision
-import coil3.request.scale
-import coil3.request.setHeader
-import coil3.request.size
+// Coil3 3.5 实证（CI）：size/scale/precision/memoryCacheKey/
+// diskCacheKey/placeholderMemoryCacheKey 均为 Builder 成员，
+// 无需扩展 import；setHeader 已移除，改 httpHeaders(NetworkHeaders)
 import com.yueying.player.data.PrivacySettings
 import com.yueying.player.domain.model.Item
 import com.yueying.player.ui.CoverTier
@@ -273,14 +271,15 @@ internal fun CoverImage(
                 .scale(if (tier.fit) coil3.size.Scale.FIT
                     else coil3.size.Scale.FILL)
                 .precision(coil3.size.Precision.INEXACT)
-                .setHeader("Referer", effectiveReferer)
+                .httpHeaders(NetworkHeaders.Builder()
+                    .set("Referer", effectiveReferer)
                 // 必须显式给浏览器 UA：不给时 OkHttp 默认 okhttp/x，
                 // 部分封面 CDN 按 UA 拦截（LissAV imgcdn10.vcwinford.cc
                 // 2026-12-28 实测 okhttp UA 403、Chrome/Java UA 200，
                 // 与 Referer 无关；自测用 Java UA 直读能过、真机 Coil
                 // 无封面即此因）。与 downloadImageBytes 默认 UA 对齐，
                 // 封面规格自带 UA 时仍以规格为准。
-                .setHeader("User-Agent", coverUa ?: IMAGE_UA)
+                    .set("User-Agent", coverUa ?: IMAGE_UA).build())
                 .memoryCacheKey(memoryKey)
                 .diskCacheKey(diskKey)
                 // 内存命中时直接以缓存图作占位，滚动回屏/切分类不闪占位色块；
@@ -293,7 +292,7 @@ internal fun CoverImage(
             contentScale = contentScale,
             onSuccess = { state ->
                 // Coil3：成功结果为 coil3.Image，asDrawable 转 Drawable
-                val d = state.result.image.asDrawable(context)
+                val d = state.result.image.asDrawable(context.resources)
                 if (d.intrinsicWidth > 0 && d.intrinsicHeight > 0)
                     onIntrinsicAspect?.invoke(
                         d.intrinsicWidth.toFloat() / d.intrinsicHeight)
