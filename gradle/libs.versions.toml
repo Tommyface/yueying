@@ -20,7 +20,13 @@ kotlin = "2.3.21"
 ksp = "2.3.16"
 composeBom = "2024.12.01"
 media3 = "1.11.2"
-room = "2.6.1"
+# Room 2.7.2（批次B CI 修复）：2.6.1 的处理器在 KSP2 下处理
+# 返回 Unit 的 DAO 方法时报 unexpected jvm signature V
+# （google/ksp#2177，Room 2.7.0-alpha11 起修复）；取 2.7 线
+# 最新稳定版做最小升级，不跳 2.8/Room 3。注意新构件不在本机
+# 离线缓存，手动流水线仍用旧 allowlist 出包，联网构建后须
+# 重生成 deps-allowlist 并审查。
+room = "2.7.2"
 okhttp = "4.12.0"
 coil = "2.7.0"
 jsoup = "1.18.3"
