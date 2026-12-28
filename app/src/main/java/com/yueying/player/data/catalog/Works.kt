@@ -150,7 +150,10 @@ object Works {
      * 否则另起一簇（防 A~B、B~C 链式把冲突的 A、C 并到一起）。
      * 空键条目各自单例。workId 由键+成员引用哈希派生，重建稳定。
      */
-    fun group(items: List<CatalogItem>): List<WorkGroup> {
+    fun group(
+        items: List<CatalogItem>,
+        evidenceGate: Boolean = false,
+    ): List<WorkGroup> {
         val sorted = items
             .filter { it.rawId.isNotBlank() && it.title.isNotBlank() }
             .distinctBy { it.sourceId + "\u001F" + it.rawId }
@@ -165,7 +168,11 @@ object Works {
             val clusters = mutableListOf<MutableList<CatalogItem>>()
             for (item in bucket) {
                 val target = clusters.firstOrNull { cluster ->
-                    cluster.all { compatible(it, item) }
+                    cluster.all {
+                        compatible(it, item) && (!evidenceGate ||
+                            com.yueying.player.data.ai.AiEnhance
+                                .mergeAllowed(it, item))
+                    }
                 }
                 if (target != null) target += item
                 else clusters += mutableListOf(item)

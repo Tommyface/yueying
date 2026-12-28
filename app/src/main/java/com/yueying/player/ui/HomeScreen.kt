@@ -604,13 +604,24 @@ internal fun HomeScreen(
             val hitsAndWorks = runCatchingCancellable {
                 withContext(Dispatchers.IO) {
                     LocalSearchStore.ensureIndexed(context)
-                    val indexHits = LocalSearchStore.search(context, kw)
+                    // F4 语义搜索：AI 增强开启时同义词扩展扇出本地
+                    // 索引+目录库（仍只查当前模式可见集，隔离不变），
+                    // 合并后按语义分重排；关时与原行为完全一致
+                    val aiOn = com.yueying.player.data.ai.AiSettings.enabled
+                    val queries = if (aiOn) com.yueying.player.data.ai
+                        .AiEnhance.expandQuery(kw) else listOf(kw)
+                    val indexHits = queries.flatMap {
+                        LocalSearchStore.search(context, it) }
+                        .distinctBy {
+                            it.item.ref.sourceId + "|" + it.item.ref.rawId }
                     // 目录库搜索：可见集+模式过滤在 SQL 内完成
                     // （LIMIT 后置），与索引结果按条目去重合并，
                     // 目录命中优先（更新、含深挖全量）
                     val catalogHits = runCatching {
-                        CatalogStore.open(context)
-                            .search(kw, visibleIds, mode)
+                        queries.flatMap { q ->
+                            CatalogStore.open(context)
+                                .search(q, visibleIds, mode) }
+                            .distinctBy { it.sourceId + "|" + it.rawId }
                             .map { ci ->
                                 LocalSearchStore.Hit(
                                     ci.toItem(), ci.adultHint,
@@ -620,9 +631,14 @@ internal fun HomeScreen(
                     val seen = catalogHits.map {
                         it.item.ref.sourceId + "|" + it.item.ref.rawId
                     }.toSet()
-                    val merged = catalogHits + indexHits.filter {
+                    val mergedRaw = catalogHits + indexHits.filter {
                         (it.item.ref.sourceId + "|" + it.item.ref.rawId) !in seen
                     }
+                    val merged = if (aiOn) com.yueying.player.data.ai
+                        .AiEnhance.rerank(kw, mergedRaw,
+                            titleOf = { it.item.title },
+                            subtitleOf = { it.item.subtitle })
+                        else mergedRaw
                     // works 成员（阶段3）：成员过可见集 SQL 过滤，
                     // 按健康分+集数完整度排序，首个为默认最优源
                     val health = Diagnostics.healthSnapshot()
@@ -1038,6 +1054,8 @@ internal fun HomeScreen(
                         CatalogStore.open(context).rebuildWorks(
                             mode,
                             targets.map { it.manifest.id }.toSet(),
+                            evidenceGate = com.yueying.player.data.ai
+                                .AiSettings.enabled,
                             shouldContinue = { adultMode == mode },
                         )
                     }.getOrNull()

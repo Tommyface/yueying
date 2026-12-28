@@ -95,6 +95,7 @@ class MainActivity : ComponentActivity() {
         runCatching { CrashLog.install(this) } // 崩溃落盘（M 批 #5），最先装
         runCatching { PrivacySettings.load(this) } // 隐私三件套持久项（M 批 #10）
         runCatching { com.yueying.player.data.net.DohSettings.load(this) }
+        runCatching { com.yueying.player.data.ai.AiSettings.load(this) } // F4 端侧AI开关/能力门禁
         runCatching { Perf.onActivityCreate() } // 冷启动打点（P0-5）
         runCatching { Diagnostics.init(this) } // 源健康评分载入（P2-25，异步）
         super.onCreate(savedInstanceState)

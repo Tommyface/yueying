@@ -172,6 +172,7 @@ interface CatalogStore {
     fun rebuildWorks(
         adultMode: Boolean,
         visibleSourceIds: Set<String>,
+        evidenceGate: Boolean = false,
         batchSize: Int = 5_000,
         shouldContinue: () -> Boolean = { true },
         onProgress: (scanned: Int) -> Unit = {},
@@ -1043,6 +1044,7 @@ class SqliteCatalogStore(context: Context) : CatalogStore {
     override fun rebuildWorks(
         adultMode: Boolean,
         visibleSourceIds: Set<String>,
+        evidenceGate: Boolean,
         batchSize: Int,
         shouldContinue: () -> Boolean,
         onProgress: (scanned: Int) -> Unit,
@@ -1085,7 +1087,7 @@ class SqliteCatalogStore(context: Context) : CatalogStore {
         if (!shouldContinue()) {
             return WorksRebuildResult(0, 0, 0, collected.size, false)
         }
-        val groups = Works.group(collected)
+        val groups = Works.group(collected, evidenceGate = evidenceGate)
         val now = System.currentTimeMillis()
         synchronized(lock) {
             val database = db()

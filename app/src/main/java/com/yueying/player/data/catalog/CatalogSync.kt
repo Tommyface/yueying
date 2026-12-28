@@ -598,7 +598,13 @@ class CatalogSync(
                     CatalogItem.from(
                         item = it,
                         adultHint = itemAdultHint,
-                        categoryName = category.name.takeIf { n -> n.isNotBlank() },
+                        // F4 分类兜底：AI 增强开启时泛化/缺失分类
+                        // 按标题关键词推断；关时原样落库
+                        categoryName = if (
+                            com.yueying.player.data.ai.AiSettings.enabled
+                        ) com.yueying.player.data.ai.AiEnhance
+                            .classifyCategory(category.name, it.title, it.subtitle)
+                        else category.name.takeIf { n -> n.isNotBlank() },
                     )
                 }
             val pageHash = CatalogHash.page(items)

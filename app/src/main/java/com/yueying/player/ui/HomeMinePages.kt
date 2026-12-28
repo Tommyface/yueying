@@ -671,6 +671,14 @@ private fun PrivacySettingsSection(
                 "源站打不开但换网络正常时再开（播放下次起播生效）",
             com.yueying.player.data.net.DohSettings.enabled) {
             com.yueying.player.data.net.DohSettings.setEnabled(context, it) }
+        // 端侧 AI 增强（批次F4）：纯本地语义搜索/合并佐证/分类兜底，
+        // 默认关；无端侧模型时规则降级完整可用，不上传数据
+        privacyRow("端侧 AI 增强",
+            "本地语义搜索（同义词/拼音/模糊）、同剧合并佐证、分类兜底；" +
+                "纯本地不上传。当前：" +
+                com.yueying.player.data.ai.AiSettings.statusText(),
+            com.yueying.player.data.ai.AiSettings.enabled) {
+            com.yueying.player.data.ai.AiSettings.setEnabled(context, it) }
         // 跨源找回自动兜底（M 批 #15）与隐私同页管理
         var autoRecover by remember {
             mutableStateOf(AliasStore.autoRecover(context)) }
