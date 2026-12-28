@@ -15,6 +15,6 @@ internal val AdultKeywords = listOf(
 
 internal fun autoDetectAdult(text: String): Boolean {
     val s = text.lowercase()
-    // AV 只认独立词（前后非英文字母），避免域名/id 子串误伤普通源
-    return AdultKeywords.any { it in s } || Regex("(?<![a-z])av(?![a-z])").containsMatchIn(s)
+    // AV 认词尾（后非英文字母）：独立词与 LissAV 类后缀都判成人，
+    return AdultKeywords.any { it in s } || Regex("av(?![a-z])").containsMatchIn(s)
 }

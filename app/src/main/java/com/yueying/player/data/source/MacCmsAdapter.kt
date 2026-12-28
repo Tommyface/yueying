@@ -101,7 +101,9 @@ class MacCmsAdapter(
             val o = el.jsonObject
             val id = o.str("type_id") ?: return@mapNotNull null
             Category(id, o.str("type_name") ?: id)
-        }?.dedupedCategories() ?: emptyList()
+        }?.dedupedCategories()
+            ?.filter { adultContentAllowed || !autoDetectAdult(it.name) }
+            ?: emptyList()
 
     internal fun parsePage(root: JsonObject): Page<Item> {
         // 普通源过滤成人分类条目（type_name 命中关键词；无 type_name 时无法判定，保留）

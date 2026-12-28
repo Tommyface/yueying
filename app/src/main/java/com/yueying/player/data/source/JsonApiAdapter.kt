@@ -244,8 +244,8 @@ class JsonApiAdapter(
                 ?: ("https://placeholder.invalid" +
                     (opt("apiPath")?.let { "/" + it.trim('/') } ?: ""))
             fun pathList(key: String, default: String): List<String> =
-                opt(key)?.split(',')?.map { it.trim() }
-                    ?.filter { it.isNotEmpty() } ?: listOf(default)
+                (opt(key) ?: default).split(',').map { it.trim() }
+                    .filter { it.isNotEmpty() }
             return Config(
                 apiBase = apiBase,
                 listPath = listPath,

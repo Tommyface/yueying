@@ -353,7 +353,9 @@ fun parkItemFromJson(o: JsonObject, manifest: ParkManifest): Item? {
         ?.jsonPrimitive?.contentOrNull
         ?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
     val subtitle = o.str("subtitle") ?: listOfNotNull(
-        o.str("duration") ?: o["duration"]?.jsonPrimitive?.doubleOrNull
+        (o["duration"] as? JsonPrimitive)?.takeIf { it.isString }
+            ?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+            ?: o["duration"]?.jsonPrimitive?.doubleOrNull
             ?.let { parkFormatDuration(it.toLong()) },
         o.str("badge"),
         (o["authors"] as? JsonArray)?.mapNotNull {

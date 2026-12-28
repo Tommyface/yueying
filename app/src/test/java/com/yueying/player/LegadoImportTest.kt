@@ -133,8 +133,8 @@ class LegadoImportTest {
     @Test
     fun optionalJsFieldDroppedWithWarning() {
         val src = cssSource.replace(
-            "\"coverUrl\": \"class.thumb@tag.img@src\",\n        \"kind\"",
-            "\"coverUrl\": \"@js:java.ajax('x')\",\n        \"kind\"")
+            "\"coverUrl\": \"class.thumb@tag.img@src\",\n    \"kind\"",
+            "\"coverUrl\": \"@js:java.ajax('x')\",\n    \"kind\"")
         val result = LegadoImport.convert(src).single()
         assertTrue(result.summary(), result.converted)
         assertTrue(result.warnings.any { it.contains("封面") })
@@ -230,8 +230,8 @@ class LegadoImportTest {
     @Test
     fun arrayMixedResultsAndDraftRoundTrip() {
         val manual = cssSource.replace(
-            "\"bookList\": \"@css:.card\",\n        \"name\": \"@css:.title a@text\",\n        \"coverUrl\": \"class.thumb@tag.img@src\",\n        \"kind\"",
-            "\"bookList\": \"@js:java.ajax('x')\",\n        \"name\": \"@css:.title a@text\",\n        \"coverUrl\": \"class.thumb@tag.img@src\",\n        \"kind\"")
+            "\"bookList\": \"@css:.card\",\n    \"name\": \"@css:.title a@text\",\n    \"coverUrl\": \"class.thumb@tag.img@src\",\n    \"kind\"",
+            "\"bookList\": \"@js:java.ajax('x')\",\n    \"name\": \"@css:.title a@text\",\n    \"coverUrl\": \"class.thumb@tag.img@src\",\n    \"kind\"")
         val results = LegadoImport.convert("[$cssSource,$manual]")
         assertEquals(2, results.size)
         assertTrue(results[0].converted)
@@ -253,7 +253,7 @@ class LegadoImportTest {
         // 的 ##正则## 本身非法（Syntax error in regexp pattern）。
         // 应只跳过该替换、保留选择器整源转换，不整批报错/阻断。
         val bad = cssSource
-            .replace("\"name\": \"@css:.title a@text\",\n        \"coverUrl\": \"class.thumb@tag.img@src\",\n        \"kind\"",
+            .replace("\"name\": \"@css:.title a@text\",\n    \"coverUrl\": \"class.thumb@tag.img@src\",\n    \"kind\"",
                 "\"name\": \"@css:.title a@text##,Is*((.*3八s*\$##\",\n" +
                     "        \"coverUrl\": \"class.thumb@tag.img@src##,Is*((.*3八s*\$##\",\n" +
                     "        \"kind\"")
@@ -280,9 +280,9 @@ class LegadoImportTest {
         // 链式多对 ##p1##r1##p2##r2：合法对转管道并生效，
         // 非法对只跳过自身；替换串 $ 组引用越界同样跳过。
         val src = cssSource.replace(
-            "\"name\": \"@css:.title a@text\",\n        \"coverUrl\"",
+            "\"name\": \"@css:.title a@text\",\n    \"coverUrl\"",
             "\"name\": \"@css:.title a@text##\\\\s+##-##,Is*((.*3八s*\$##x" +
-                "##(第\\\\d+集)##\$9\",\n        \"coverUrl\"")
+                "##(第\\\\d+集)##\$9\",\n    \"coverUrl\"")
         val result = LegadoImport.convert(src).single()
         assertTrue(result.summary(), result.converted)
         val title = result.draft!!.titleSelector

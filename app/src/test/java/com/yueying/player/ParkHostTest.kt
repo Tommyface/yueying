@@ -160,7 +160,8 @@ class ParkHostTest {
             parkErrorToSource("CLOUDFLARE", "x").kind)
         assertEquals(SourceError.NOT_FOUND,
             parkErrorToSource("NOT_FOUND", "x").kind)
-        assertEquals(SourceError.NETWORK,
+        // 未知错误码不臆测为网络（避免误触发镜像重试/健康惩罚）
+        assertEquals(SourceError.UNKNOWN,
             parkErrorToSource("WHATEVER", "x").kind)
     }
 

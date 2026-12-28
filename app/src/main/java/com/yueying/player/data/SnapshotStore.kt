@@ -118,7 +118,7 @@ object SnapshotStore {
      * 纯函数无 IO，落库由 [recordSync] 做。
      */
     fun mergeHead(old: List<Item>, fresh: List<Item>): HeadMerge {
-        if (old.isEmpty()) return HeadMerge(fresh, fresh, emptyList(), emptyList(), null)
+        if (old.isEmpty()) return HeadMerge(fresh.take(MAX_ITEMS), fresh, emptyList(), emptyList(), null)
         if (fresh.isEmpty()) return HeadMerge(old, emptyList(), emptyList(), emptyList(), null)
         val oldById = old.associateBy { it.ref.rawId }
         val prefix = mutableListOf<Item>()
