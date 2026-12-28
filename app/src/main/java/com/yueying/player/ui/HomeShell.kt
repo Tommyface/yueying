@@ -698,6 +698,8 @@ internal fun BoxScope.HomeBottomNav(
     // 高 54、左右 inset 34、bottom 14、深色 34% 半透明玻璃（两主题一致），
     // 选中只金色图标+文字、无实色底片
     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+        // 大屏兜底（批次B）：胶囊最大宽 520 居中，不横贯平板
+        .widthIn(max = 520.dp)
         .navigationBarsPadding().displayCutoutPadding()
         .padding(horizontal = 34.dp).padding(bottom = 14.dp)) {
         val hasUpdate = favorites.any { isAdultFavorite(it) == adultMode &&
@@ -749,6 +751,7 @@ internal fun BoxScope.HomeBottomNav(
 // 分类选择 sheet（自 HomeScreen 拆分，正文原样搬移）
 @Composable
 internal fun HomeCategoryPicker(
+    backState: androidx.compose.runtime.State<PredictiveBackState>,
     adultModeState: MutableState<Boolean>,
     adapterState: MutableState<SourceAdapter?>,
     categoriesState: MutableState<List<Category>>,
@@ -771,12 +774,13 @@ internal fun HomeCategoryPicker(
         .dedupedCategories()
     val pickerDark = MaterialTheme.colorScheme.background.luminance() <= 0.5f
     Box(Modifier.fillMaxSize()
-        .background(Color.Black.copy(alpha = 0.45f))
+        .predictiveBackScrim(backState, maxAlpha = 0.45f)
         .clickable { showCategoryPicker = false }) {
         Surface(modifier = Modifier.align(Alignment.BottomCenter)
+            .predictiveBackSheet(backState)
             .navigationBarsPadding()
             .padding(start = 14.dp, end = 14.dp, bottom = 76.dp)
-            .fillMaxWidth().fillMaxHeight(0.55f)
+            .fillMaxWidth().yueSheetWidth().fillMaxHeight(0.55f)
             .shadow(24.dp, RoundedCornerShape(26.dp), clip = false)
             .glassSurface(RoundedCornerShape(26.dp),
                 container = if (pickerDark) Color(0xFF22232E).copy(alpha = 0.88f)
@@ -806,7 +810,8 @@ internal fun HomeCategoryPicker(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                LazyVerticalGrid(columns = GridCells.Fixed(3),
+                // 大屏增列（批次B）：手机仍 3 列，平板按 96dp 列宽增列
+                LazyVerticalGrid(columns = GridCells.Adaptive(96.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 4.dp),
@@ -876,6 +881,7 @@ internal fun HomeCategoryPicker(
 // 源抽屉 sheet（自 HomeScreen 拆分，正文原样搬移）
 @Composable
 internal fun HomeSourceDrawer(
+    backState: androidx.compose.runtime.State<PredictiveBackState>,
     context: Context,
     adapterState: MutableState<SourceAdapter?>,
     showSubsState: MutableState<Boolean>,
@@ -922,13 +928,14 @@ internal fun HomeSourceDrawer(
     // 再叠 ime inset 会双算、sheet 被顶到键盘上方留大片空白
     val sheetDark = MaterialTheme.colorScheme.background.luminance() <= 0.5f
     Box(Modifier.fillMaxSize()
-        .background(Color.Black.copy(alpha = 0.55f))
+        .predictiveBackScrim(backState)
         .clickable { showSourceDrawer = false; drawerClosedAt = System.currentTimeMillis() }) {
         Surface(modifier = Modifier.align(Alignment.BottomCenter)
+            .predictiveBackSheet(backState)
             .windowInsetsPadding(
                 WindowInsets.navigationBars)
             .padding(start = 10.dp, end = 10.dp, bottom = 12.dp)
-            .fillMaxWidth().fillMaxHeight(0.88f)
+            .fillMaxWidth().yueSheetWidth().fillMaxHeight(0.88f)
             .shadow(24.dp, RoundedCornerShape(30.dp), clip = false)
             .glassSurface(RoundedCornerShape(30.dp),
                 container = if (sheetDark) Color(0xFF22232E).copy(alpha = 0.93f)
@@ -997,7 +1004,8 @@ internal fun HomeSourceDrawer(
                 }
                 // 双列密排（原单列行高 44+8 间距）：卡高 34、间距 6，
                 // 一屏可见源数数倍于单列，下翻次数大减；组头跨两列
-                LazyVerticalGrid(columns = GridCells.Fixed(2),
+                // 大屏增列（批次B）：手机仍 2 列，sheet 限宽 640 内增列
+                LazyVerticalGrid(columns = GridCells.Adaptive(150.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     contentPadding = PaddingValues(top = 2.dp, bottom = 2.dp),

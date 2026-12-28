@@ -112,7 +112,8 @@ internal fun EmbeddedPlaySession(s: Screen.Play,
     // 切线路/切集（lineIndex/index 变）清旧预取重跑（P1-19）
     LaunchedEffect(stateKey, s.lineIndex, s.index) {
         prefetched = null
-        // 换集/换线路后旧预载目标作废，取消在途分片预载（P0-6）
+        // 换集/换线路后旧预载目标作废，取消在途预载/预缓存
+        // （P0-6/批次B；已落盘分片保留，新会话按新距离重排）
         MediaCache.cancelPreload()
         val next = s.episodes.getOrNull(s.index + 1) ?: return@LaunchedEffect
         val cm = context.applicationContext
@@ -136,10 +137,29 @@ internal fun EmbeddedPlaySession(s: Screen.Play,
         prefetched = Triple(
             "${next.ref.lineId}:${next.ref.episodeId}:${next.name}",
             System.currentTimeMillis(), outcome)
-        // 双预取后半（P0-6）：门控通过（非临近片尾）才预载下一集
-        // 首部分片进 SimpleCache，切集首帧不等网络
-        if (decision == PrefetchGate.Decision.PREFETCH) {
-            outcome.stream?.let { MediaCache.preload(context, it.url, it.headers) }
+        // 双预取后半（P0-6 + 批次B）：DefaultPreloadManager
+        // 磁盘预缓存 N+1 前 3 秒；完整预取档再顺带预解析 N+2
+        // 并预缓存其清单+首片（串行在 N+1 之后，不与当前集/
+        // N+1 抢带宽；N+2 地址只用于预缓存、切集时仍按既有
+        // 过期规则复核，不绕过 PrefetchGate.reusable）。
+        // 临近片尾档（RESOLVE_ONLY）只预备 N+1 清单、不下分片。
+        // 管理器建不起来才回退手写 CacheWriter 预载，两条
+        // 第二重路径同一时刻只跑一条（NextEpisodePreloader）。
+        val nextStream = outcome.stream
+        if (nextStream != null) {
+            val resolveOnly =
+                decision == PrefetchGate.Decision.RESOLVE_ONLY
+            val next2Stream = if (resolveOnly) null
+                else s.episodes.getOrNull(s.index + 2)?.let { next2 ->
+                    resolveOutcome(context, s.adapter, s.item, next2)
+                        .stream
+                }
+            val handled = NextEpisodePreloader.start(
+                context, s.index, nextStream, next2Stream, resolveOnly)
+            if (!handled && !resolveOnly) {
+                MediaCache.preload(context, nextStream.url,
+                    nextStream.headers)
+            }
         }
     }
     var sourceMarked by remember(s.item.ref.sourceId) { mutableStateOf(false) }

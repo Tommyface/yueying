@@ -40,11 +40,20 @@ plugins {
 
 android {
     namespace = "com.yueying.player"
-    compileSdk = 35
+    // 批次B：compileSdk/targetSdk 35 -> 36（Android 16）。
+    // AGP 8.13.2 最高支持 API 36.1，默认 build-tools 仍 35.0.0，
+    // CI 只需把 sdkmanager 平台行换成 platforms;android-36。
+    // target 36 行为变更核查：edge-to-edge opt-out 在 Android 16
+    // 上失效（本仓已 enableEdgeToEdge + insets 适配，无 opt-out）；
+    // 预测性返回默认开启且 onBackPressed/KEYCODE_BACK 不再派发
+    // （本仓全用 Compose BackHandler，无旧式覆写）；>=600dp 大屏
+    // 忽略方向/可调整约束（manifest 未锁方向）。真机仍需在
+    // Android 16 上回归返回手势动画与大屏/折叠屏布局。
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.yueying.player"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = versionProps.getProperty("versionCode").trim().toInt()
         versionName = versionProps.getProperty("versionName").trim()
     }
@@ -119,7 +128,7 @@ dependencies {
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.datasource) // SimpleCache 分片缓存（P0-6）
     implementation(libs.media3.exoplayer.hls)
-    // implementation(libs.media3.exoplayer.dash) // DASH 预留（P2-18），见 libs.versions.toml
+    implementation(libs.media3.exoplayer.dash) // DASH（P2-18，批次B启用），离线面见 libs.versions.toml
     implementation(libs.media3.ui)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)

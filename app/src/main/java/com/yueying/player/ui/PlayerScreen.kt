@@ -31,6 +31,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.BorderStroke
@@ -81,7 +86,6 @@ import com.yueying.player.domain.model.SubtitleTrack
 import com.yueying.player.domain.model.inferSubtitleMimeType
 import com.yueying.player.domain.model.isDashUrl
 import com.yueying.player.ui.icons.YueIcons
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import kotlinx.coroutines.delay
 import kotlin.math.abs
@@ -404,56 +408,11 @@ object SharedPlayer {
         videoAspect = 16f / 9f
     }
 
-    /**
-     * 按扩展名标注 MIME，带 token 的无扩展名地址靠 .m3u8/.mp4 子串兜底（P0-6）；
-     * 外挂字幕挂 SubtitleConfiguration（P2-19）：MIME 推断不出的轨跳过，
-     * 默认轨优先级 isDefault > 中文 > 首条，并打 SELECTION_FLAG_DEFAULT
-     * 让 ExoPlayer 自动选中渲染（字幕数据源走同一 dataSourceFactory，
-     * 带源 headers、进 SimpleCache）。
-     */
+    /** MediaItem 组装在 MediaCache.mediaItemFor（播放与批次B
+     *  预缓存共用同一 MIME/字幕逻辑，防预缓存的轨与播放不一致）。 */
     private fun mediaItemFor(url: String,
-                             subtitles: List<SubtitleTrack> = emptyList()): MediaItem {
-        val path = url.substringBefore('?').substringBefore('#').lowercase()
-        val mime = when {
-            path.endsWith(".m3u8") || ".m3u8/" in path ->
-                androidx.media3.common.MimeTypes.APPLICATION_M3U8
-            isDashUrl(url) -> androidx.media3.common.MimeTypes.APPLICATION_MPD
-            path.endsWith(".mp4") || path.endsWith(".m4v") ->
-                androidx.media3.common.MimeTypes.VIDEO_MP4
-            path.endsWith(".webm") -> androidx.media3.common.MimeTypes.VIDEO_WEBM
-            path.endsWith(".mkv") -> androidx.media3.common.MimeTypes.VIDEO_MATROSKA
-            path.endsWith(".mp3") -> androidx.media3.common.MimeTypes.AUDIO_MPEG
-            else -> null // 交 DefaultMediaSourceFactory 推断（默认 progressive）
-        }
-        val builder = MediaItem.Builder().setUri(url)
-        if (mime != null) builder.setMimeType(mime)
-        val usable = subtitles.mapNotNull { track ->
-            inferSubtitleMimeType(track.url, track.mimeType)
-                ?.let { track to it }
-        }
-        if (usable.isNotEmpty()) {
-            val defaultIndex = usable.indexOfFirst { it.first.isDefault }
-                .takeIf { it >= 0 }
-                ?: usable.indexOfFirst { (track, _) ->
-                    track.language?.startsWith("zh", ignoreCase = true) == true ||
-                        track.label?.contains("中文") == true ||
-                        track.label?.contains("简") == true
-                }.takeIf { it >= 0 } ?: 0
-            builder.setSubtitleConfigurations(usable.mapIndexed { i, (track, subMime) ->
-                MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(track.url))
-                    .setMimeType(subMime)
-                    .apply {
-                        track.language?.let { setLanguage(it) }
-                        track.label?.let { setLabel(it) }
-                        if (i == defaultIndex) {
-                            setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
-                        }
-                    }
-                    .build()
-            })
-        }
-        return builder.build()
-    }
+                             subtitles: List<SubtitleTrack> = emptyList()): MediaItem =
+        com.yueying.player.ui.mediaItemFor(url, subtitles)
 }
 
 @Composable
@@ -598,11 +557,16 @@ private fun PlayerContent(
         positionMs = clamped
         latestOnProgress(clamped, dur.coerceAtLeast(0)) // seek 即落盘（P0-8）
     }
+    // 大屏（sw>=600dp）：Android 16 忽略方向锁（批次B），
+    // 全屏降级为窗口内沉浸——不请求横屏（请求了也被忽略，
+    // 且折叠屏合上/移回小屏时会残留锁），只藏系统栏+舞台
+    // 占满窗口高，视频在窗口内 letterbox；退出恢复同路。
+    val largeScreen = isLargeScreen()
     fun setLandscape(on: Boolean) {
         landscape = on
         SharedPlayer.landscapePref = on
         activity?.let { act ->
-            act.requestedOrientation = if (on)
+            act.requestedOrientation = if (on && !largeScreen)
                 ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             val controller = WindowInsetsControllerCompat(act.window, act.window.decorView)
@@ -694,7 +658,11 @@ private fun PlayerContent(
     }
     // 全屏状态上报详情页（隐藏顶栏/滚到顶部）；全屏时返回先退出全屏
     LaunchedEffect(landscape) { onFullscreenChanged(landscape) }
-    BackHandler(enabled = landscape && !inPip) { setLandscape(false) }
+    // predictive back（批次B）：全屏时跟手预览退出（舞台横移
+    // 缩小），取消回弹保持全屏；注册位置同旧 BackHandler，
+    // 优先于详情返回。
+    val landscapeBackState = rememberPredictiveBack(
+        enabled = landscape && !inPip) { setLandscape(false) }
     // 自动沉浸：播放中控制栏隐藏后系统栏一并隐藏，点按唤出控制栏时恢复
     // （横屏全屏的系统栏由 setLandscape 管，此处不插手）
     LaunchedEffect(controlsVisible, playing, landscape, inPip) {
@@ -761,18 +729,26 @@ private fun PlayerContent(
     // 高度变化带动画，比例到达时窗口平滑伸缩不跳变
     val config = LocalConfiguration.current
     val aspect = SharedPlayer.videoAspect.coerceIn(9f / 16f, 21f / 9f)
+    // 舞台实际宽（dp）：大屏详情正文限宽 960 后，屏宽-28 会
+    // 高估舞台高；实测宽回填后按真实宽算高（首帧用屏宽估算）
+    var stageWidthDp by remember(player) { mutableFloatStateOf(0f) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
     val targetHeight = when {
         inPip || landscape -> config.screenHeightDp.dp
-        else -> ((config.screenWidthDp - 28).coerceAtLeast(1) / aspect).dp
+        else -> (((stageWidthDp.takeIf { it > 0f }
+            ?: (config.screenWidthDp - 28).toFloat())
+            .coerceAtLeast(1f) / aspect).dp)
             .coerceAtMost((config.screenHeightDp * 0.72f).dp)
     }
     val stageHeight by animateDpAsState(targetHeight, label = "stageHeight")
     // 舞台圆角 22（设计稿 04 屏 .stage）；横屏全屏/PiP 不裁角
     Box(modifier.height(stageHeight)
+        .predictiveBackPage(landscapeBackState)
         .then(if (!landscape && !inPip)
             Modifier.clip(RoundedCornerShape(22.dp)) else Modifier)
         .background(Color.Black)
         .onGloballyPositioned { coords ->
+            stageWidthDp = with(density) { coords.size.width.toDp().value }
             val pos = coords.positionInWindow()
             SharedPlayer.sourceRectHint = Rect(
                 pos.x.toInt(), pos.y.toInt(),
@@ -950,11 +926,19 @@ private fun PlayerContent(
                     maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.align(Alignment.TopStart)
+                        .then(if (landscape) Modifier.windowInsetsPadding(
+                            WindowInsets.systemBars
+                                .union(WindowInsets.displayCutout))
+                        else Modifier)
                         .padding(top = 14.dp, start = 14.dp, end = 170.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.align(Alignment.TopEnd)
+                    .then(if (landscape) Modifier.windowInsetsPadding(
+                        WindowInsets.systemBars
+                            .union(WindowInsets.displayCutout))
+                    else Modifier)
                     .padding(top = 10.dp, end = 12.dp)) {
                 OutlinedButton(onClick = {
                     speed = when (speed) {
@@ -1009,6 +993,10 @@ private fun PlayerContent(
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .background(androidx.compose.ui.graphics.Brush.verticalGradient(
                     listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f))))
+                .then(if (landscape) Modifier.windowInsetsPadding(
+                    WindowInsets.systemBars
+                        .union(WindowInsets.displayCutout))
+                else Modifier)
                 .padding(horizontal = 12.dp, vertical = 6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(contentAlignment = Alignment.Center,

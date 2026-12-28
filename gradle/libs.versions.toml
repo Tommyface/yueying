@@ -1,9 +1,25 @@
 [versions]
-agp = "8.7.3"
-kotlin = "2.0.21"
-ksp = "2.0.21-1.0.28"
+# 工具链（批次B，2026-12-28 核实）：AGP 8.13.2 为 8.13 线最新补丁，
+# 要求 Gradle >= 8.13（wrapper 与 CI 同步固定 8.13）、JDK 17，
+# 默认 build-tools 35.0.0，最高支持 API 36.1，故 compileSdk/
+# targetSdk 升 36 无需升 build-tools。
+# Kotlin 选 2.3.21 而非 2.2.x：官方兼容表里 Kotlin 2.2.20/2.2.21
+# 只测到 AGP 8.11.1，2.3.20/2.3.21 测到 AGP 9.0.0，覆盖 8.13.2；
+# 2.3.21 是 2.3 线最后一个 bugfix 版。
+# KSP 2.3.16：KSP 2.3 起版本号与 Kotlin 解耦（不再是
+# 「kotlin版本-1.0.x」格式），2.3.16 为当前最新稳定版，要求
+# KGP >= 2.2.10、Gradle >= 8.13、AGP >= 8.12，本组合全满足。
+# Media3 1.11.2 为 1.11 线最新稳定版（2026-12-15 发布；
+# 1.12 仍是 rc，不取）。注意：以上新构件均不在本机离线 Gradle
+# 缓存（缓存只有 AGP 8.7.3/Kotlin 2.0.21/Media3 1.5.1/Gradle
+# 8.9/android-35 平台），首次构建必须联网拉取，之后须跑
+# python3 tools/gen_deps_allowlist.py 重生成 deps-allowlist.txt
+# 并审查 diff，手动离线流水线才能继续出包（详见批次B报告）。
+agp = "8.13.2"
+kotlin = "2.3.21"
+ksp = "2.3.16"
 composeBom = "2024.12.01"
-media3 = "1.5.1"
+media3 = "1.11.2"
 room = "2.6.1"
 okhttp = "4.12.0"
 coil = "2.7.0"
@@ -27,21 +43,19 @@ compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview"
 # navigation-compose 已移除（P2-24，悬空未用）
 # lifecycle-viewmodel-compose 已移除（S 批，全仓零 ViewModel 使用）
 media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
-# SimpleCache 所在构件（原为 exoplayer 传递依赖，1.5.1 已在 Gradle 缓存，显式声明防传递变更）
+# SimpleCache 所在构件（原为 exoplayer 传递依赖，显式声明防传递变更）
 media3-datasource = { module = "androidx.media3:media3-datasource", version.ref = "media3" }
 media3-exoplayer-hls = { module = "androidx.media3:media3-exoplayer-hls", version.ref = "media3" }
-# DASH 预留（P2-18）：media3-exoplayer-dash 1.5.1 不在本机 Gradle 缓存
-# （缓存只有 common/container/database/datasource/decoder/exoplayer/
-# exoplayer-hls/extractor/ui），离线手动流水线无法打包，故暂不声明。
-# 启用：联网跑一次 Gradle 拉取该构件进缓存后，取消下面一行与
-# app/build.gradle.kts 中对应 implementation 的注释，再跑
-# python3 tools/gen_deps_allowlist.py 重新生成 deps-allowlist.txt
-# 并审查 diff（预期仅新增 media3-exoplayer-dash 一行；S 批后手动
-# 流水线只打 allowlist 内构件，不再自动扫缓存，漏这步 dash 类
-# 进不了手动包）。播放代码已就绪（反射探测自动放行，见
-# ui/PlayerScreen.kt dashSupported），完整步骤见
-# docs/DASH_AND_SUBTITLES.md。
-# media3-exoplayer-dash = { module = "androidx.media3:media3-exoplayer-dash", version.ref = "media3" }
+# DASH（P2-18，批次B启用声明）：与其它 media3 构件同版本 1.11.2。
+# 播放代码早已就绪（反射探测 DashMediaSource$Factory 自动放行，
+# 见 ui/PlayerScreen.kt dashSupported），声明进包后 .mpd 不再被拦。
+# 注意离线面：该构件不在本机 Gradle 缓存、也不在 deps-allowlist
+# 里，联网首次构建拉取后必须重生成 allowlist 并审查 diff
+# （预期 media3 九个旧构件升 1.11.2 + 新增 dash 及可能的新传递
+# 构件，如 media3-common-ktx 等，以实际解析为准），否则手动
+# 流水线要么因 allowlist 旧哈希/旧坐标与新缓存不一致失败，
+# 要么打出缺 dash 类的包（反射探测会继续拦 .mpd，不会闪退）。
+media3-exoplayer-dash = { module = "androidx.media3:media3-exoplayer-dash", version.ref = "media3" }
 media3-ui = { module = "androidx.media3:media3-ui", version.ref = "media3" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }

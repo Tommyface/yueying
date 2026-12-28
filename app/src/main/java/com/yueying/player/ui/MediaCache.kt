@@ -4,6 +4,10 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Uri
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import com.yueying.player.domain.model.SubtitleTrack
+import com.yueying.player.domain.model.inferSubtitleMimeType
+import com.yueying.player.domain.model.isDashUrl
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSource
@@ -56,6 +60,12 @@ import kotlin.coroutines.coroutineContext
  *   渐进文件预载前 8MB。不用 HlsDownloader（它下整集，与当前
  *   播放抢带宽且费流量）。计量网络（移动数据）跳过预载；
  *   切集/离开播放页取消在途预载，播放接管同一分片。
+ * - 批次B：第二重预取主路径换 DefaultPreloadManager 磁盘
+ *   预缓存（ui/NextEpisodePreloader，N+1 前 3 秒 + N+2 清单/
+ *   首片，写本单例 SimpleCache）；本文件手写 CacheWriter 预载
+ *   降为管理器建不起来时的兜底。cancelPreload/isPreloaded/
+ *   cancelPreloadIfTarget 已统一覆盖两条路径，调用方无感，
+ *   同一时刻只跑一条，绝不双下载同一分片。
  */
 object MediaCache {
     const val MAX_BYTES = 512L * 1024 * 1024
@@ -114,6 +124,30 @@ object MediaCache {
             ?: return http
         return PlaylistBypassFactory(cacheFactory, http)
     }
+
+    /** 共享 SimpleCache 单例（批次B预缓存管理器 setCache 用；
+     *  与播放同一实例/目录，预缓存分片播放直接命中）。 */
+    internal fun simpleCache(context: Context): SimpleCache? =
+        cache(context)
+
+    /** 当前是否计量网络（预取门控/预缓存降级共用判定）。 */
+    internal fun isMetered(context: Context): Boolean {
+        val cm = context.applicationContext
+            .getSystemService(Context.CONNECTIVITY_SERVICE)
+            as? ConnectivityManager
+        return cm?.isActiveNetworkMetered == true
+    }
+
+    /**
+     * 带固定 headers 的上游 HTTP 工厂（批次B）：预缓存管理器
+     * 的 DataSource.Factory 在 build 时定死、无法按集换 headers，
+     * 故管理器按「当前集会话」重建，headers 取 N+1 的（N+2 与
+     * N+1 headers 不同则不加入管理器，见 NextEpisodePreloader，
+     * 防 Referer/Cookie 串集）。清单与分片请求都经此工厂。
+     */
+    internal fun upstreamFactory(
+        headers: Map<String, String>,
+    ): DataSource.Factory = httpFactory(headers)
 
     /** CacheWriter 需要 CacheDataSource 本体，预载写分片走这个工厂 */
     private fun cacheDataSourceFactory(
@@ -183,13 +217,21 @@ object MediaCache {
     @Volatile var lastPreload: PreloadState? = null
         private set
 
-    /** 该 URL 是否已预载（完成或部分完成且 10 分钟内），切集打点用 */
+    /** 该 URL 是否已预载/预缓存（10 分钟内），切集打点用；
+     *  手写预载与 DefaultPreloadManager 预缓存两条路径都查。 */
     fun isPreloaded(url: String): Boolean {
+        if (NextEpisodePreloader.isCached(url)) return true
         val p = lastPreload ?: return false
         return p.url == url && p.bytes > 0 &&
             (p.status == PreloadStatus.DONE ||
                 p.status == PreloadStatus.RUNNING) &&
             System.currentTimeMillis() - p.atMs < 600_000
+    }
+
+    /** 预缓存管理器回写诊断状态（与手写预载同一 lastPreload，
+     *  诊断页文案口径不变）。 */
+    internal fun recordPreload(state: PreloadState) {
+        lastPreload = state
     }
 
     /**
@@ -200,11 +242,8 @@ object MediaCache {
         val prev = lastPreload
         if (prev?.url == url && (prev.status == PreloadStatus.RUNNING ||
                 prev.status == PreloadStatus.DONE)) return
-        cancelPreload()
-        val cm = context.applicationContext
-            .getSystemService(Context.CONNECTIVITY_SERVICE)
-            as? ConnectivityManager
-        if (cm?.isActiveNetworkMetered == true) {
+        cancelLegacyPreload()
+        if (isMetered(context)) {
             lastPreload = PreloadState(url, PreloadStatus.SKIPPED_METERED, 0,
                 System.currentTimeMillis(), "计量网络跳过预载")
             return
@@ -239,16 +278,28 @@ object MediaCache {
         }
     }
 
+    /** 取消全部在途预取第二重：手写预载 + 预缓存管理器。
+     *  切集/回首页/清缓存都走这里，保证不残留后台下载。 */
     fun cancelPreload() {
+        cancelLegacyPreload()
+        NextEpisodePreloader.cancel()
+    }
+
+    private fun cancelLegacyPreload() {
         activeWriter?.cancel()
         preloadJob?.cancel()
         preloadJob = null
     }
 
-    /** 播放接管预载目标时取消在途预载（已写分片由播放直接命中） */
+    /** 播放接管预载目标时取消在途预载（已写分片由播放直接
+     *  命中；管理器在缓存同一 URL 时一并停，防与播放抢同一
+     *  分片的缓存锁/带宽）。 */
     fun cancelPreloadIfTarget(url: String) {
         if (lastPreload?.url == url &&
-            lastPreload?.status == PreloadStatus.RUNNING) cancelPreload()
+            lastPreload?.status == PreloadStatus.RUNNING) {
+            cancelLegacyPreload()
+        }
+        NextEpisodePreloader.cancelIfTarget(url)
     }
 
     private suspend fun doPreload(context: Context, url: String,
@@ -410,6 +461,57 @@ object MediaCache {
         lastPreload = null
         return before
     }
+}
+
+/**
+ * 按扩展名标注 MIME，带 token 的无扩展名地址靠 .m3u8/.mp4 子串兜底（P0-6）；
+ * 外挂字幕挂 SubtitleConfiguration（P2-19）：MIME 推断不出的轨跳过，
+ * 默认轨优先级 isDefault > 中文 > 首条，并打 SELECTION_FLAG_DEFAULT
+ * 让 ExoPlayer 自动选中渲染（字幕数据源走同一 dataSourceFactory，
+ * 带源 headers、进 SimpleCache）。
+ */
+internal fun mediaItemFor(url: String,
+                         subtitles: List<SubtitleTrack> = emptyList()): MediaItem {
+    val path = url.substringBefore('?').substringBefore('#').lowercase()
+    val mime = when {
+        path.endsWith(".m3u8") || ".m3u8/" in path ->
+            androidx.media3.common.MimeTypes.APPLICATION_M3U8
+        isDashUrl(url) -> androidx.media3.common.MimeTypes.APPLICATION_MPD
+        path.endsWith(".mp4") || path.endsWith(".m4v") ->
+            androidx.media3.common.MimeTypes.VIDEO_MP4
+        path.endsWith(".webm") -> androidx.media3.common.MimeTypes.VIDEO_WEBM
+        path.endsWith(".mkv") -> androidx.media3.common.MimeTypes.VIDEO_MATROSKA
+        path.endsWith(".mp3") -> androidx.media3.common.MimeTypes.AUDIO_MPEG
+        else -> null // 交 DefaultMediaSourceFactory 推断（默认 progressive）
+    }
+    val builder = MediaItem.Builder().setUri(url)
+    if (mime != null) builder.setMimeType(mime)
+    val usable = subtitles.mapNotNull { track ->
+        inferSubtitleMimeType(track.url, track.mimeType)
+            ?.let { track to it }
+    }
+    if (usable.isNotEmpty()) {
+        val defaultIndex = usable.indexOfFirst { it.first.isDefault }
+            .takeIf { it >= 0 }
+            ?: usable.indexOfFirst { (track, _) ->
+                track.language?.startsWith("zh", ignoreCase = true) == true ||
+                    track.label?.contains("中文") == true ||
+                    track.label?.contains("简") == true
+            }.takeIf { it >= 0 } ?: 0
+        builder.setSubtitleConfigurations(usable.mapIndexed { i, (track, subMime) ->
+            MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(track.url))
+                .setMimeType(subMime)
+                .apply {
+                    track.language?.let { setLanguage(it) }
+                    track.label?.let { setLabel(it) }
+                    if (i == defaultIndex) {
+                        setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                    }
+                }
+                .build()
+        })
+    }
+    return builder.build()
 }
 
 /**

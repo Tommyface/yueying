@@ -206,6 +206,7 @@ internal fun loadSubscriptionEntries(
 
 @Composable
 internal fun SubscriptionDrawer(
+    backState: androidx.compose.runtime.State<PredictiveBackState>,
     adultMode: Boolean,
     onClose: () -> Unit,
     onOpen: (SubEntry) -> Unit,
@@ -270,14 +271,19 @@ internal fun SubscriptionDrawer(
     // 与选源抽屉同一模板：遮罩黑 55%、sheet 高 88%、圆角 30、
     // 深色 93%/浅色 96% 近实底、抓手、底部只垫导航栏（键盘靠 adjustResize，叠 ime 会双算留空白）
     val sheetDark = MaterialTheme.colorScheme.background.luminance() <= 0.5f
+    // 备注选择层 predictive back（批次B）：打开时返回先关备注
+    // 层不关整个抽屉；注册晚于抽屉 handler 故优先，取消回弹。
+    val markBackState = rememberPredictiveBack(
+        enabled = markTarget != null) { markTarget = null }
     Box(Modifier.fillMaxSize()
-        .background(Color.Black.copy(alpha = 0.55f))
+        .predictiveBackScrim(backState)
         .clickable { onClose() }) {
         Surface(modifier = Modifier.align(Alignment.BottomCenter)
+            .predictiveBackSheet(backState)
             .windowInsetsPadding(
                 WindowInsets.navigationBars)
             .padding(start = 10.dp, end = 10.dp, bottom = 12.dp)
-            .fillMaxWidth().fillMaxHeight(0.88f)
+            .fillMaxWidth().yueSheetWidth().fillMaxHeight(0.88f)
             .shadow(24.dp, RoundedCornerShape(30.dp), clip = false)
             .glassSurface(RoundedCornerShape(30.dp),
                 container = if (sheetDark) Color(0xFF22232E).copy(alpha = 0.93f)
@@ -347,7 +353,9 @@ internal fun SubscriptionDrawer(
                                 .onSurfaceVariant,
                             modifier = Modifier.padding(top = 6.dp))
                     }
-                    else -> LazyVerticalGrid(columns = GridCells.Fixed(2),
+                    // 大屏增列（批次B）：手机仍 2 列
+                    else -> LazyVerticalGrid(
+                        columns = GridCells.Adaptive(150.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         contentPadding = PaddingValues(top = 2.dp, bottom = 2.dp),
@@ -400,13 +408,14 @@ internal fun SubscriptionDrawer(
         // 备注选择层：自动识别 / 普通源 / 成人源（Park 锁定只说明）
         markTarget?.let { entry ->
             Box(Modifier.fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.45f))
+                .predictiveBackScrim(markBackState, maxAlpha = 0.45f)
                 .clickable { markTarget = null }) {
                 Surface(modifier = Modifier.align(Alignment.BottomCenter)
+                    .predictiveBackSheet(markBackState)
                     .windowInsetsPadding(
                         WindowInsets.navigationBars)
                     .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
-                    .fillMaxWidth()
+                    .fillMaxWidth().yueSheetWidth()
                     .shadow(24.dp, RoundedCornerShape(24.dp), clip = false)
                     .glassSurface(RoundedCornerShape(24.dp),
                         container = if (sheetDark)

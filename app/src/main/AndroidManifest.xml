@@ -12,12 +12,20 @@
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:usesCleartextTraffic="true">
+        <!-- enableOnBackInvokedCallback（批次B）：predictive back
+             显式开启。targetSdk 36 起默认开且 onBackPressed 不再
+             派发；提前显式开启使 Android 13-15 与 16 行为一致，
+             返回全走 OnBackPressedCallback/PredictiveBackHandler。
+             大屏方向锁不 opt-out（不声明
+             PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY）：
+             sw>=600dp 方向锁被忽略已做布局兜底，见 AdaptiveLayout。 -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode|fontScale|locale|layoutDirection|density"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
+            android:enableOnBackInvokedCallback="true"
             android:windowSoftInputMode="adjustResize"
             android:windowLayoutInDisplayCutoutMode="shortEdges">
             <intent-filter>

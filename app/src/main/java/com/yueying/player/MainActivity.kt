@@ -10,7 +10,6 @@ package com.yueying.player
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -68,6 +67,8 @@ import com.yueying.player.ui.Screen
 import com.yueying.player.ui.YueDarkColors
 import com.yueying.player.ui.YueLightColors
 import com.yueying.player.ui.consumeAllTouches
+import com.yueying.player.ui.predictiveBackPage
+import com.yueying.player.ui.rememberPredictiveBack
 import com.yueying.player.ui.yueBackground
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -193,8 +194,11 @@ fun YueYingApp() {
     }
     SideEffect {
         activity?.window?.let { w ->
-            @Suppress("DEPRECATION") w.statusBarColor = android.graphics.Color.TRANSPARENT
-            @Suppress("DEPRECATION") w.navigationBarColor = android.graphics.Color.TRANSPARENT
+            // edge-to-edge 复核（批次B）：栏色由 enableEdgeToEdge
+            // 统一透明化，statusBarColor/navigationBarColor 在
+            // targetSdk 35+ 已弃用且被忽略，不再逐帧设置；只保留
+            // 图标明暗随应用主题（enableEdgeToEdge 默认按系统
+            // 明暗，与应用内主题偏好可能不一致，故此处覆盖）。
             if (android.os.Build.VERSION.SDK_INT >= 30) {
                 val mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
                     android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
@@ -436,8 +440,16 @@ fun YueYingApp() {
             }
             // 详情/播放合一页：播放器内嵌详情顶部，不再有独立播放页
             (screen as? Screen.DetailScreen)?.let { ds ->
-                BackHandler { detailBack() }
-                Surface(modifier = Modifier.fillMaxSize().consumeAllTouches(),
+                // 详情 predictive back（批次B）：跟手横移+缩小
+                // 露出首页，取消回弹、提交才 detailBack。注册
+                // 位置同旧 BackHandler：播放器横屏/阅读器浮层
+                // 的 handler 注册更晚、enabled 时优先于它。
+                val detailBackState =
+                    rememberPredictiveBack(
+                        enabled = true) { detailBack() }
+                Surface(modifier = Modifier.fillMaxSize()
+                    .predictiveBackPage(detailBackState)
+                    .consumeAllTouches(),
                     color = Color.Transparent) {
                     DetailScreen(adapters.filter { it.manifest.id in ds.visibleIds },
                         ds.adapter, ds.item, ds.adultMode,

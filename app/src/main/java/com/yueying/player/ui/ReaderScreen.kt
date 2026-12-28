@@ -2,7 +2,6 @@ package com.yueying.player.ui
 
 /** 小说阅读页与图集查看/存图（L批自 MainActivity 拆出，行为不变）。 */
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -339,7 +339,9 @@ internal fun NovelReader(adapter: SourceAdapter, item: Item, intro: List<Content
         }
     }
     // 目录/设置打开时返回先关浮层，不关整个阅读器（P2-27）
-    BackHandler(enabled = tocOpen || settingsOpen) {
+    // predictive back（批次B）：目录抽屉/设置面板跟手预览
+    val readerBackState = rememberPredictiveBack(
+        enabled = tocOpen || settingsOpen) {
         if (tocOpen) tocOpen = false else settingsOpen = false
     }
     val statusTop = WindowInsets.statusBars.asPaddingValues()
@@ -367,10 +369,9 @@ internal fun NovelReader(adapter: SourceAdapter, item: Item, intro: List<Content
             (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect {
             dialogWindow?.let { w ->
-                @Suppress("DEPRECATION")
-                w.statusBarColor = android.graphics.Color.TRANSPARENT
-                @Suppress("DEPRECATION")
-                w.navigationBarColor = android.graphics.Color.TRANSPARENT
+                // edge-to-edge 复核（批次B）：decorFitsSystemWindows
+                // =false 已使 Dialog 栏透明，弃用的栏色 setter 在
+                // targetSdk 35+ 被忽略，删除；只保留图标明暗。
                 if (android.os.Build.VERSION.SDK_INT >= 30) {
                     // 纸色底用深色状态栏图标，夜间用浅色；底部深色玻璃栏恒浅色图标
                     val lightStatus =
@@ -399,7 +400,8 @@ internal fun NovelReader(adapter: SourceAdapter, item: Item, intro: List<Content
                 contentPadding = PaddingValues(
                     top = statusTop + 72.dp, bottom = navBottom + 96.dp),
                 modifier = Modifier.fillMaxSize()
-                    .padding(horizontal = 20.dp)) {
+                    // 大屏限宽（批次B）：正文行长不横贯平板
+                    .padding(horizontal = yueContentSidePadding(20.dp))) {
                     if (chapterIndex == 0 && intro.isNotEmpty()) {
                         item(key = "intro-title") {
                             Text("简介", color = meta, fontSize = 13.sp,
@@ -512,10 +514,12 @@ internal fun NovelReader(adapter: SourceAdapter, item: Item, intro: List<Content
             if (settingsOpen) {
                 // 阅读设置浮层：点外关闭，字号/行距/主题
                 Box(Modifier.fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.28f))
+                    .predictiveBackScrim(readerBackState, maxAlpha = 0.28f)
                     .clickable { settingsOpen = false }) {
                     Column(modifier = Modifier.align(Alignment.TopEnd)
+                        .predictiveBackSheet(readerBackState)
                         .fillMaxWidth(0.92f)
+                        .widthIn(max = 480.dp)
                         .padding(top = statusTop + 64.dp, end = 12.dp)
                         .clip(RoundedCornerShape(24.dp))
                         .background(Color(0xF214151C))
@@ -605,10 +609,12 @@ internal fun NovelReader(adapter: SourceAdapter, item: Item, intro: List<Content
                 // 目录抽屉（设计稿 17 屏）：右侧玻璃面板，已读/阅读中/未读，点章跳转
                 Box(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.45f))
+                        .predictiveBackScrim(readerBackState, maxAlpha = 0.45f)
                         .clickable { tocOpen = false })
                     Column(Modifier.align(Alignment.CenterEnd)
+                        .predictiveBackPage(readerBackState)
                         .fillMaxHeight().fillMaxWidth(0.78f)
+                        .widthIn(max = 420.dp)
                         .background(Color(0xD1181921))
                         .border(1.dp, Color.White.copy(alpha = 0.18f))
                         .consumeAllTouches()
@@ -775,10 +781,9 @@ internal fun ImageGallery(images: List<String>, startIndex: Int, title: String,
             (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect {
             dialogWindow?.let { w ->
-                @Suppress("DEPRECATION")
-                w.statusBarColor = android.graphics.Color.TRANSPARENT
-                @Suppress("DEPRECATION")
-                w.navigationBarColor = android.graphics.Color.TRANSPARENT
+                // edge-to-edge 复核（批次B）：decorFitsSystemWindows
+                // =false 已使 Dialog 栏透明，弃用的栏色 setter 在
+                // targetSdk 35+ 被忽略，删除；只保留图标明暗。
                 if (android.os.Build.VERSION.SDK_INT >= 30) {
                     // 黑底全屏：状态栏/导航栏图标恒浅色
                     val mask = android.view.WindowInsetsController

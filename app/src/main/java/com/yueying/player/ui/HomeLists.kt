@@ -475,7 +475,7 @@ internal fun ColumnScope.HomeDiscoverList(
       LazyVerticalGrid(
         // 滚动按源+分类保存（P3-3）
         state = discoverGridState,
-        columns = GridCells.Fixed(3),
+        columns = GridCells.Adaptive(104.dp) /* 大屏增列，手机仍 3 列（批次B） */,
         contentPadding = PaddingValues(top = 8.dp, bottom = 84.dp),
         horizontalArrangement = Arrangement.spacedBy(YueCard.GRID_H_SPACING),
         verticalArrangement = Arrangement.spacedBy(YueCard.GRID_V_SPACING),

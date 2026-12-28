@@ -3,7 +3,6 @@ package com.yueying.player.ui
 /** 「我的」子页（订阅/规则/播放与隐私/手动验证/添加源/更新/备份/诊断/主题/模式切换）与 minePage 全屏容器，自 HomeScreen.kt 按页面拆分，正文原样搬移、行为不变。仅本文件内使用的 SubsSectionHeader/RulePackSection/PrivacySettingsSection/PlaybackSettingsSection/SourceDeleteKind/PendingSourceDelete 保持 private。 */
 
 import android.content.Context
-import androidx.activity.compose.BackHandler
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -110,12 +109,14 @@ import com.yueying.player.data.safeString
 internal fun minePage(title: String, onClose: () -> Unit, isTop: Boolean = true,
     content: @Composable () -> Unit) {
     // 只有最上层子页响应返回（P3-4）：如诊断上叠模式切换时先关模式切换
-    BackHandler(enabled = isTop) { onClose() }
+    // predictive back（批次B）：跟手横移预览，注册位置不变
+    val backState = rememberPredictiveBack(enabled = isTop) { onClose() }
     // 新页面全屏覆盖（不在「我的」下方展开），空白触摸不穿透回主页
-    Surface(modifier = Modifier.fillMaxSize().yueBackground()
+    Surface(modifier = Modifier.fillMaxSize()
+        .predictiveBackPage(backState).yueBackground()
         .consumeAllTouches(), color = Color.Transparent) {
         Column(Modifier.fillMaxSize().yueSafePadding()
-            .padding(horizontal = 14.dp)) {
+            .padding(horizontal = yueContentSidePadding())) {
             // .topbar 玻璃胶囊：padding 7/14、.back 金色、标题 19
             Row(verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
@@ -2282,7 +2283,9 @@ internal fun HomeScopeSheet(
         showScope = false; scopePassInput = ""
         scopePassConfirm = ""; scopeMsg = null
     }
-    BackHandler { closeScope() }
+    // predictive back（批次B）：sheet 跟手下滑，取消回弹
+    val scopeBackState = rememberPredictiveBack(enabled = true) {
+        closeScope() }
     // 口令只存盐+迭代哈希（P3-2）；旧版明文 scope_pass 校验通过后
     // 立即迁移为哈希并删明文。失败计数/锁定持久化，重启不绕过
     val uiPrefs = context.getSharedPreferences("ui", 0)
@@ -2380,7 +2383,7 @@ internal fun HomeScopeSheet(
     }
     val sheetLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     Box(Modifier.fillMaxSize()
-        .background(Color.Black.copy(alpha = 0.55f))
+        .predictiveBackScrim(scopeBackState)
         .clickable { closeScope() }) {
         // .sheet：左右 10、圆角 30、.grab 拖拽条。底色必须不透明：
         // 原深色 0.78/浅色 0.88 半透明会透出下层诊断页文字（规则包/
@@ -2397,7 +2400,8 @@ internal fun HomeScopeSheet(
         val keyboardVisible = WindowInsets.ime.getBottom(density) >
             WindowInsets.navigationBars.getBottom(density)
         Column(Modifier.align(Alignment.BottomCenter)
-            .fillMaxWidth().padding(horizontal = 10.dp)
+            .predictiveBackSheet(scopeBackState)
+            .fillMaxWidth().yueSheetWidth().padding(horizontal = 10.dp)
             .windowInsetsPadding(
                 WindowInsets.navigationBars)
             .statusBarsPadding()

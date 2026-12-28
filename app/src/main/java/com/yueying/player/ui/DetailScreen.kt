@@ -358,8 +358,13 @@ internal fun DetailScreen(visibleAdapters: List<SourceAdapter>, adapter: SourceA
     LazyColumn(state = detailListState,
         modifier = Modifier.fillMaxSize().yueBackground().yueSafePadding(),
         // 设计稿 screen 内边距 14；底部留白避开手势条，末行选集/按钮不贴边
+        // 大屏兜底（批次B）：正文最大宽 960 居中（全屏播放除外，
+        // 舞台占满窗口）；背景 yueBackground 仍全屏延伸
         contentPadding = if (fullscreen) PaddingValues(0.dp)
-            else PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 24.dp)) {
+            else PaddingValues(
+                start = yueContentSidePadding(),
+                end = yueContentSidePadding(),
+                top = 8.dp, bottom = 24.dp)) {
         if (!fullscreen) item(key = "detail-header") {
         Row(verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()

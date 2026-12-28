@@ -128,7 +128,7 @@ internal fun SkeletonGrid() {
         androidx.compose.animation.core.infiniteRepeatable(
             androidx.compose.animation.core.tween(700),
             androidx.compose.animation.core.RepeatMode.Reverse), label = "ska")
-    LazyVerticalGrid(columns = GridCells.Fixed(3),
+    LazyVerticalGrid(columns = GridCells.Adaptive(104.dp) /* 大屏增列，手机仍 3 列（批次B） */,
         contentPadding = PaddingValues(top = 8.dp, bottom = 84.dp),
         horizontalArrangement = Arrangement.spacedBy(YueCard.GRID_H_SPACING),
         verticalArrangement = Arrangement.spacedBy(YueCard.GRID_V_SPACING)) {

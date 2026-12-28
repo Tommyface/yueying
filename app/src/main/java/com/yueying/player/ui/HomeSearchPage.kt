@@ -2,7 +2,6 @@ package com.yueying.player.ui
 
 /** 专门搜索页面（本源/全源搜索/本地全库），自 HomeScreen.kt 按页面拆分，正文原样搬移、行为不变。状态由 HomeScreen 以 MutableState 提升传入。 */
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -117,10 +116,14 @@ internal fun searchPage(
     var localSearchKeyword by localSearchKeywordState
     var searchHistory by searchHistoryState
     fun load(search: Boolean = false, more: Boolean = false) = loadFn(search, more)
-    BackHandler { closeSearch() }
-    Surface(modifier = Modifier.fillMaxSize().yueBackground(), color = Color.Transparent) {
+    // predictive back（批次B）：跟手横移预览回首页
+    val searchBackState = rememberPredictiveBack(enabled = true) {
+        closeSearch() }
+    Surface(modifier = Modifier.fillMaxSize()
+        .predictiveBackPage(searchBackState).yueBackground(),
+        color = Color.Transparent) {
         Column(Modifier.fillMaxSize().yueBackground().yueSafePadding()
-            .padding(horizontal = 14.dp)) {
+            .padding(horizontal = yueContentSidePadding())) {
             Row(verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                     .glassSurface(RoundedCornerShape(999.dp))
@@ -262,7 +265,7 @@ internal fun searchPage(
                                 modifier = Modifier.padding(
                                     top = 14.dp, start = 2.dp))
                             LazyVerticalGrid(
-                                columns = GridCells.Fixed(3),
+                                columns = GridCells.Adaptive(104.dp) /* 大屏增列，手机仍 3 列（批次B） */,
                                 contentPadding = PaddingValues(
                                     vertical = 12.dp, horizontal = 2.dp),
                                 horizontalArrangement =
@@ -392,7 +395,7 @@ internal fun searchPage(
                     }
                     LazyVerticalGrid(
                         state = localSearchGridState,
-                        columns = GridCells.Fixed(3),
+                        columns = GridCells.Adaptive(104.dp) /* 大屏增列，手机仍 3 列（批次B） */,
                         contentPadding = PaddingValues(vertical = 12.dp, horizontal = 2.dp),
                         horizontalArrangement =
                             Arrangement.spacedBy(YueCard.GRID_H_SPACING),

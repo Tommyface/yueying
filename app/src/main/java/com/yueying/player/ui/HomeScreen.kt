@@ -1362,15 +1362,21 @@ internal fun HomeScreen(
     // 源抽屉返回先关抽屉；非发现 tab 返回先回发现（P2-12）。
     // 子页/搜索页打开时不启用，交给它们自己的 BackHandler
     // 返回优先级显式分层（P3-4），不依赖注册顺序：搜索/子页 > 抽屉 > tab
-    BackHandler(enabled = showCategoryPicker && !showSearch) {
+    // 抽屉/sheet predictive back（批次B）：enabled 条件与旧
+    // BackHandler 逐字一致、注册顺序不变，progress 状态传给
+    // 各 sheet 做跟手下滑+遮罩变淡，取消回弹不关。
+    val categoryBackState = rememberPredictiveBack(
+        enabled = showCategoryPicker && !showSearch) {
         showCategoryPicker = false
     }
-    BackHandler(enabled = showSourceDrawer && !showCategoryPicker && !showSearch && !showSubs &&
+    val sourceDrawerBackState = rememberPredictiveBack(
+        enabled = showSourceDrawer && !showCategoryPicker && !showSearch && !showSubs &&
         !showRules && !showAddSource && !showDiag && !showTheme && !showScope && !showBackup && !showUpdate &&
         !showRuleEditor && !showPrivacy && !showCatalog) {
         showSourceDrawer = false; drawerClosedAt = System.currentTimeMillis()
     }
-    BackHandler(enabled = showSubDrawer && !showSearch && !showSubs &&
+    val subDrawerBackState = rememberPredictiveBack(
+        enabled = showSubDrawer && !showSearch && !showSubs &&
         !showRules && !showRuleEditor && !showPark &&
         legadoBrowseSubId == null && rssBrowse == null) {
         showSubDrawer = false; drawerClosedAt = System.currentTimeMillis()
@@ -1381,7 +1387,8 @@ internal fun HomeScreen(
         !showSubDrawer && !showCatalog && legadoBrowseSubId == null && rssBrowse == null) { tab = HomeTab.DISCOVER }
     Box(modifier = Modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize().statusBarsPadding().displayCutoutPadding()
-        .padding(horizontal = 14.dp).padding(top = 6.dp)) {
+        // 大屏兜底（批次B）：内容列最大宽 960 居中，背景全屏
+        .padding(horizontal = yueContentSidePadding()).padding(top = 6.dp)) {
         HomeTopBar(
             adapterState = adapterState,
             tabState = tabState,
@@ -1488,6 +1495,7 @@ internal fun HomeScreen(
     )
     if (showCategoryPicker) {
         HomeCategoryPicker(
+            backState = categoryBackState,
             adultModeState = adultModeState,
             adapterState = adapterState,
             categoriesState = categoriesState,
@@ -1498,6 +1506,7 @@ internal fun HomeScreen(
     }
     if (showSourceDrawer) {
         HomeSourceDrawer(
+            backState = sourceDrawerBackState,
             context = context,
             adapterState = adapterState,
             showSubsState = showSubsState,
@@ -1515,6 +1524,7 @@ internal fun HomeScreen(
     }
     if (showSubDrawer) {
         SubscriptionDrawer(
+            backState = subDrawerBackState,
             adultMode = adultMode,
             onClose = {
                 showSubDrawer = false
