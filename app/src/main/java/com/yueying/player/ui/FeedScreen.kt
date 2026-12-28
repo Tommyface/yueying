@@ -648,7 +648,7 @@ internal fun FeedScreen(
         if (isDashUrl(stream.url) &&
             runCatching { Class.forName(
                 "androidx.media3.exoplayer.dash.DashMediaSource\$Factory",
-                false, javaClass.classLoader) }.isFailure) {
+                false, context.classLoader) }.isFailure) {
             states[entry.key] = FeedPageState.Failed("DASH 流暂不支持")
             scheduleSkip(entries.indexOf(entry),
                 "「${entry.item.title}」为 DASH 流，已跳过")
