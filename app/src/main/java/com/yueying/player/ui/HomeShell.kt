@@ -105,6 +105,7 @@ internal fun HomeTopBar(
     showSearchState: MutableState<Boolean>,
     showSubDrawerState: MutableState<Boolean>,
     showHistoryState: MutableState<Boolean>,
+    showFeedState: MutableState<Boolean>,
 ) {
     var adapter by adapterState
     var tab by tabState
@@ -112,6 +113,7 @@ internal fun HomeTopBar(
     var showSearch by showSearchState
     var showSubDrawer by showSubDrawerState
     var showHistory by showHistoryState
+    var showFeed by showFeedState
     Row(verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth()
             .shadow(10.dp, RoundedCornerShape(999.dp), clip = false)
@@ -126,9 +128,30 @@ internal fun HomeTopBar(
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
             modifier = Modifier.weight(1f))
         if (tab == HomeTab.DISCOVER) {
+            // 刷剧入口（批次C）：竖滑全屏刷剧流，金色玻璃胶囊
+            Box(contentAlignment = Alignment.Center,
+                modifier = Modifier.padding(end = 8.dp).height(38.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(MaterialTheme.colorScheme.primary
+                        .copy(alpha = 0.2f))
+                    .border(1.dp, MaterialTheme.colorScheme.primary
+                        .copy(alpha = 0.55f), RoundedCornerShape(999.dp))
+                    .clickable { showFeed = true }
+                    .padding(horizontal = 13.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(YueIcons.PlayCircle, contentDescription = "刷剧",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(17.dp))
+                    Text("刷剧", fontSize = 13.sp,
+                        fontWeight = androidx.compose.ui.text.font
+                            .FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 4.dp))
+                }
+            }
             OutlinedButton(onClick = { showSourceDrawer = true },
                 shape = RoundedCornerShape(999.dp),
-                modifier = Modifier.height(38.dp).widthIn(max = 150.dp),
+                modifier = Modifier.height(38.dp).widthIn(max = 118.dp),
                 contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp),
                 border = BorderStroke(1.dp,
                     MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),

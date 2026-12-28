@@ -634,6 +634,9 @@ internal fun HomeScreen(
     // 专门搜索页面（设计稿 14 屏）：顶栏图标进入，全屏覆盖；关闭即结束本次搜索会话
     val showSearchState = remember { mutableStateOf(false) }
     var showSearch by showSearchState
+    // 竖滑刷剧流（批次C）：发现页顶栏入口，全屏覆盖；切模式统一关闭
+    val showFeedState = remember { mutableStateOf(false) }
+    var showFeed by showFeedState
     val localSearchKeywordState = remember { mutableStateOf<String?>(null) } // 本源已执行搜索的词，null=未搜（items 仍是发现列表，不可当结果展示）
     var localSearchKeyword by localSearchKeywordState
     // 搜索历史按模式隔离存储（普通/成人互不可见），Room search_history 表（P1-7）
@@ -1051,6 +1054,7 @@ internal fun HomeScreen(
         showBackup = false; showHistory = false
         pendingExportAll = null; pendingImportText = null; pendingImportPreview = null
         showSourceDrawer = false; showSearch = false; showCategoryPicker = false
+        showFeed = false // 刷剧流队列按模式隔离，切模式整页关闭清场
         showSubDrawer = false; legadoBrowseSubId = null; rssBrowse = null
         parkInitialRepoId = null
         keyword = ""; sourceQuery = ""; listKeyword = ""; customMsg = null
@@ -1382,7 +1386,7 @@ internal fun HomeScreen(
         showSubDrawer = false; drawerClosedAt = System.currentTimeMillis()
     }
     BackHandler(enabled = active && tab != HomeTab.DISCOVER && !showSourceDrawer && !showCategoryPicker &&
-        !showSearch && !showSubs && !showRules && !showAddSource && !showDiag && !showHistory &&
+        !showFeed && !showSearch && !showSubs && !showRules && !showAddSource && !showDiag && !showHistory &&
         !showTheme && !showScope && !showUpdate && !showPlayback && !showPrivacy &&
         !showSubDrawer && !showCatalog && legadoBrowseSubId == null && rssBrowse == null) { tab = HomeTab.DISCOVER }
     Box(modifier = Modifier.fillMaxSize()) {
@@ -1396,6 +1400,7 @@ internal fun HomeScreen(
             showSearchState = showSearchState,
             showSubDrawerState = showSubDrawerState,
             showHistoryState = showHistoryState,
+            showFeedState = showFeedState,
         )
         HomeMineTab(
             context = context,
@@ -1881,6 +1886,17 @@ internal fun HomeScreen(
         showThemeState = showThemeState,
         themeMode = themeMode,
         onThemeMode = onThemeMode,
+    )
+    // 竖滑刷剧流（批次C）：全屏覆盖发现页；visibleAdapters 即
+    // visibleFor(adultMode) 名单，隔离判定复用不另写；进详情
+    // 走 onOpen 同一校验，返回后刷剧流保留位置续播
+    if (showFeed) FeedScreen(
+        visibleAdapters = visibleAdapters,
+        adultMode = adultMode,
+        seedItems = items,
+        active = active,
+        onClose = { showFeed = false },
+        onOpenDetail = { a, item -> onOpen(a, item) },
     )
     if (showScope) {
         HomeScopeSheet(

@@ -34,6 +34,8 @@ MAIN_SOURCES = [
     "app/src/main/java/com/yueying/player/data/RecoveryBudget.kt",
     "app/src/main/java/com/yueying/player/data/ProgressWriter.kt",
     "app/src/main/java/com/yueying/player/data/PrefetchGate.kt",
+    "app/src/main/java/com/yueying/player/data/PreloadPolicy.kt",
+    "app/src/main/java/com/yueying/player/data/FeedPolicy.kt",
     "app/src/main/java/com/yueying/player/data/PlaybackSettings.kt",
     "app/src/main/java/com/yueying/player/data/source/StreamExtractors.kt",
     "app/src/main/java/com/yueying/player/data/UpdateCheck.kt",
