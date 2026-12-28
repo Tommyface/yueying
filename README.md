@@ -93,7 +93,9 @@ Kotlin 2.0.21），Gradle 固定 8.9（`gradle/wrapper/gradle-wrapper.properties
   `docs/PERF_BASELINE.md`。
 - **CI**：`.github/workflows/ci.yml` 一次跑样本校验 + 单测 +
   Lint + `assembleDebug` + `assembleRelease`，上传 debug APK 与
-  release 未签名包+mapping 两个 artifact。
+  release 未签名包+mapping 两个 artifact。构建失败时把
+  `FAILURE:` 段发成 annotation（公开仓可无登录读取），
+  定位 CI 问题不必下载日志 zip。
 
 ## 测试与门禁
 
