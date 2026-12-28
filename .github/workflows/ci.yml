@@ -1,0 +1,51 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 版本单一来源 + 样本 golden 结构/脱敏校验
+        run: python3 tools/golden_check.py
+      - name: 源清单契约校验（S 批）
+        run: python3 tools/check_sources.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - uses: android-actions/setup-android@v3
+      - name: 安装 Android SDK 平台与构建工具
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: 单测 + Lint + assembleDebug + assembleRelease(R8)
+        run: >-
+          gradle :app:testDebugUnitTest :app:lintDebug
+          :app:assembleDebug :app:assembleRelease --stacktrace
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+      - name: 上传 Lint 报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore
+      - name: 上传 Debug APK（可侧载）
+        uses: actions/upload-artifact@v4
+        with:
+          name: yueying-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: 上传 Release 未签名 APK + R8 mapping
+        uses: actions/upload-artifact@v4
+        with:
+          name: yueying-release-unsigned
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
