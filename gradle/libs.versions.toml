@@ -1,3 +1,12 @@
+# 工具链补齐（2026-12-29）：AGP 9.3.3（需 Gradle >= 9.5.0、JDK 17，
+# 默认 build-tools 36.0.0）+ compileSdk 37.1（compileSdk=37 +
+# compileSdkMinor=1，平台包 platforms;android-37.1）+ Compose BOM
+# 2026.12.00（Compose 1.13.1/Material3 1.5）+ Coil 3.7.0 +
+# OkHttp 5.5.1。AGP 9 内置 Kotlin：org.jetbrains.kotlin.android
+# 插件已移除（保留 compose 编译器插件，版本随 kotlin=2.3.21 对齐
+# KGP；KSP 2.3.16/Room 2.7.2/Media3 1.11.2 兼容必需外不动）。
+# targetSdk 保持 36：target 37 行为变更（局域网权限、CT 默认开、
+# 后台音频需前台服务）与本仓约束冲突，另行评估再升。
 [versions]
 # 工具链（批次B，2026-12-28 核实）：AGP 8.13.2 为 8.13 线最新补丁，
 # 要求 Gradle >= 8.13（wrapper 与 CI 同步固定 8.13）、JDK 17，
@@ -15,7 +24,7 @@
 # 8.9/android-35 平台），首次构建必须联网拉取，之后须跑
 # python3 tools/gen_deps_allowlist.py 重生成 deps-allowlist.txt
 # 并审查 diff，手动离线流水线才能继续出包（详见批次B报告）。
-agp = "8.13.2"
+agp = "9.3.3"
 kotlin = "2.3.21"
 ksp = "2.3.16"
 # 批次E：Compose BOM 2024.12.01 -> 2026.06.01（Compose 1.11.4 /
@@ -23,7 +32,7 @@ ksp = "2.3.16"
 # 37.1、AGP 9.1+、Gradle 9.3.1+，而 CI workflow 固定 Gradle 8.13 +
 # sdkmanager android-36/build-tools 35，本批不改 workflow，故取现
 # CI 上限。将来升 1.13 须先改 workflow 三处（见批次E报告）。
-composeBom = "2026.06.01"
+composeBom = "2026.12.00"
 media3 = "1.11.2"
 # Room 2.7.2（批次B CI 修复）：2.6.1 的处理器在 KSP2 下处理
 # 返回 Unit 的 DAO 方法时报 unexpected jvm signature V
@@ -36,10 +45,10 @@ room = "2.7.2"
 # okhttp-android AAR 声明 minCompileSdk 37，CI 首轮
 # checkDebugAarMetadata 实证在 compileSdk 36 下直接失败；
 # 5.4.0 为现 CI（android-36）上限，与 Compose/Coil 同口径。
-okhttp = "5.4.0"
+okhttp = "5.5.1"
 # 批次E：Coil 2.7.0 -> 3.5.0。未取最新 3.7.0：3.6+ 要求
 # compileSdk 37，现 CI 只有 android-36；3.5.0 为 compileSdk 36 上限。
-coil = "3.5.0"
+coil = "3.7.0"
 jsoup = "1.18.3"
 serialization = "1.7.3"
 coroutines = "1.9.0"
@@ -89,6 +98,5 @@ junit = { module = "junit:junit", version = "4.13.2" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

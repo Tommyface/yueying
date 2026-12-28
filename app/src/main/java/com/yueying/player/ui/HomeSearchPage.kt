@@ -484,7 +484,8 @@ internal fun searchPage(
     }
     workPicker?.let { members ->
         androidx.compose.ui.window.Dialog(
-            onDismissRequest = { workPicker = null }) {
+            onDismissRequest = { workPicker = null },
+            properties = yueDialogProperties()) {
             Surface(shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.fillMaxWidth()
                     .glassSurface(RoundedCornerShape(20.dp))) {

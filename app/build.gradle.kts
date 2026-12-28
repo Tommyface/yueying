@@ -33,7 +33,6 @@ if (hasReleaseSigning) {
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
@@ -49,7 +48,9 @@ android {
     // （本仓全用 Compose BackHandler，无旧式覆写）；>=600dp 大屏
     // 忽略方向/可调整约束（manifest 未锁方向）。真机仍需在
     // Android 16 上回归返回手势动画与大屏/折叠屏布局。
-    compileSdk = 36
+    compileSdk = 37
+    compileSdkMinor = 1
+    buildToolsVersion = "36.0.0"
     defaultConfig {
         applicationId = "com.yueying.player"
         minSdk = 26

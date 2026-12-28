@@ -511,7 +511,8 @@ internal fun DetailScreen(visibleAdapters: List<SourceAdapter>, adapter: SourceA
                                     playEpisode(d.lines, d.lines.indexOf(line), ep) }
                             }) {
                             CoverImage(detail?.item?.coverUrl ?: item.coverUrl,
-                                item.title, referer, Modifier.fillMaxSize(),
+                                item.title, referer,
+                                Modifier.fillMaxSize().progressiveBlurBottom(),
                                 tier = CoverTier.HERO)
                             Box(Modifier.matchParentSize().background(
                                 Brush.verticalGradient(listOf(
@@ -659,7 +660,8 @@ internal fun DetailScreen(visibleAdapters: List<SourceAdapter>, adapter: SourceA
                                         modifier = Modifier.size(18.dp))
                                 }
                                 DropdownMenu(expanded = lineMenuOpen,
-                                    onDismissRequest = { lineMenuOpen = false }) {
+                                    onDismissRequest = { lineMenuOpen = false },
+                                    properties = yuePopupProperties()) {
                                     lines.forEachIndexed { i, l ->
                                         DropdownMenuItem(
                                             text = { Text(l.name) },

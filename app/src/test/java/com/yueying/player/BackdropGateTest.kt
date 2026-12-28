@@ -39,6 +39,21 @@ class BackdropGateTest {
             memoryClassMb = 128, powerSaveMode = false))
     }
 
+    @Test fun progressiveGate() {
+        assertTrue(BackdropGate.progressiveEnabled(33, false, 256, false))
+        assertFalse(BackdropGate.progressiveEnabled(32, false, 256, false))
+        assertFalse(BackdropGate.progressiveEnabled(37, true, 256, false))
+        assertFalse(BackdropGate.progressiveEnabled(37, false, 128, false))
+        assertFalse(BackdropGate.progressiveEnabled(37, false, 256, true))
+    }
+
+    @Test fun windowBlurGate() {
+        assertTrue(BackdropGate.windowBlurEnabled(31, false, 256, false))
+        assertFalse(BackdropGate.windowBlurEnabled(30, false, 256, false))
+        assertFalse(BackdropGate.windowBlurEnabled(37, true, 256, false))
+        assertFalse(BackdropGate.windowBlurEnabled(37, false, 256, true))
+    }
+
     @Test fun powerSaveFallsBack() {
         assertFalse(BackdropGate.enabled(
             sdkInt = 37, hasBackdropApi = true, isLowRamDevice = false,

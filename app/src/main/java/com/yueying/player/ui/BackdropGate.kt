@@ -33,6 +33,30 @@ internal object BackdropGate {
         sdkInt >= 37 && hasBackdropApi && !isLowRamDevice &&
             memoryClassMb > 128 && !powerSaveMode
 
+    /**
+     * Compose 1.13 progressive blur 门禁：API 33+（RenderEffect
+     * shader），低端/省电口径与 backdrop 一致。只糊自身内容
+     * （封面占位/hero 底部渐糊），不糊背景。
+     */
+    fun progressiveEnabled(
+        sdkInt: Int, isLowRamDevice: Boolean,
+        memoryClassMb: Int, powerSaveMode: Boolean,
+    ): Boolean =
+        sdkInt >= 33 && !isLowRamDevice &&
+            memoryClassMb > 128 && !powerSaveMode
+
+    /**
+     * Compose 1.13 Dialog/Popup 窗口模糊门禁：跨窗口 blur
+     * API 31+，低端/省电口径同上；系统关跨窗口 blur 时平台
+     * 自动回落普通 scrim，无需额外判定。
+     */
+    fun windowBlurEnabled(
+        sdkInt: Int, isLowRamDevice: Boolean,
+        memoryClassMb: Int, powerSaveMode: Boolean,
+    ): Boolean =
+        sdkInt >= 31 && !isLowRamDevice &&
+            memoryClassMb > 128 && !powerSaveMode
+
     /** 反射探测结果缓存：方法存在性进程内不变，只探一次。 */
     @Volatile private var backdropApi: Boolean? = null
 
@@ -44,18 +68,31 @@ internal object BackdropGate {
         }.getOrDefault(false).also { backdropApi = it }
     }
 
-    /** 运行时判定：省电模式会变，每次重组现读；其余为设备常量。 */
-    fun runtimeEnabled(context: Context): Boolean = runCatching {
+    /** 设备三元组：(低端, memoryClass, 省电)；读不到按最保守回落。 */
+    private fun deviceState(context: Context): Triple<Boolean, Int, Boolean> {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE)
             as? ActivityManager
         val pm = context.getSystemService(Context.POWER_SERVICE)
             as? PowerManager
-        enabled(
-            sdkInt = Build.VERSION.SDK_INT,
-            hasBackdropApi = hasBackdropApi(),
-            isLowRamDevice = am?.isLowRamDevice ?: true,
-            memoryClassMb = am?.memoryClass ?: 0,
-            powerSaveMode = pm?.isPowerSaveMode ?: true,
-        )
+        return Triple(am?.isLowRamDevice ?: true,
+            am?.memoryClass ?: 0, pm?.isPowerSaveMode ?: true)
+    }
+
+    /** 运行时判定：省电模式会变，每次重组现读；其余为设备常量。 */
+    fun runtimeEnabled(context: Context): Boolean = runCatching {
+        val (low, mem, save) = deviceState(context)
+        enabled(Build.VERSION.SDK_INT, hasBackdropApi(), low, mem, save)
     }.getOrDefault(false)
+
+    fun runtimeProgressiveEnabled(context: Context): Boolean =
+        runCatching {
+            val (low, mem, save) = deviceState(context)
+            progressiveEnabled(Build.VERSION.SDK_INT, low, mem, save)
+        }.getOrDefault(false)
+
+    fun runtimeWindowBlurEnabled(context: Context): Boolean =
+        runCatching {
+            val (low, mem, save) = deviceState(context)
+            windowBlurEnabled(Build.VERSION.SDK_INT, low, mem, save)
+        }.getOrDefault(false)
 }

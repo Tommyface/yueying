@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.input.VisualTransformation
@@ -175,6 +176,58 @@ internal fun Modifier.glassSurface(shape: RoundedCornerShape = RoundedCornerShap
         }
         drawContent()
     }
+}
+
+/**
+ * Compose 1.13 progressive blur（工具链补齐）：内容上部清晰、
+ * 向底部渐糊（封面占位/hero 用，糊自身像素不糊背景）。
+ * 门禁 BackdropGate.progressiveEnabled（API 33+/非低端/非省电），
+ * 不满足原样返回，视觉回落现有渐变遮罩。
+ */
+@Composable
+internal fun Modifier.progressiveBlurBottom(): Modifier {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    if (!BackdropGate.runtimeProgressiveEnabled(context)) return this
+    return this.blur {
+        blurRadiusSpec =
+            androidx.compose.ui.graphics.blur.BlurRadiusSpec.verticalGradient(
+                stops = listOf(
+                    androidx.compose.ui.graphics.blur.BlurStop(0f, 0.dp),
+                    androidx.compose.ui.graphics.blur.BlurStop(0.55f, 0.dp),
+                    androidx.compose.ui.graphics.blur.BlurStop(1f, 24.dp),
+                ))
+    }
+}
+
+/**
+ * Compose 1.13 Dialog 窗口模糊属性：门禁通过时 blurBehind +
+ * backgroundBlur + 圆角 windowShape，scrim 减淡；不满足返回
+ * 默认属性（现有外观不变）。Popup 同口径见 [yuePopupProperties]。
+ */
+@Composable
+internal fun yueDialogProperties(
+    usePlatformDefaultWidth: Boolean = true,
+): androidx.compose.ui.window.DialogProperties {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val blur = BackdropGate.runtimeWindowBlurEnabled(context)
+    return androidx.compose.ui.window.DialogProperties(
+        usePlatformDefaultWidth = usePlatformDefaultWidth,
+        blurBehindRadius = if (blur) 24.dp else 0.dp,
+        backgroundBlurRadius = if (blur) 24.dp else 0.dp,
+        scrimAlpha = if (blur) 0.25f else 0.32f,
+        windowShape = RoundedCornerShape(20.dp),
+    )
+}
+
+@Composable
+internal fun yuePopupProperties(
+): androidx.compose.ui.window.PopupProperties {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val blur = BackdropGate.runtimeWindowBlurEnabled(context)
+    return androidx.compose.ui.window.PopupProperties(
+        blurBehindRadius = if (blur) 24.dp else 0.dp,
+        scrimAlpha = if (blur) 0.25f else 0.32f,
+    )
 }
 
 /**

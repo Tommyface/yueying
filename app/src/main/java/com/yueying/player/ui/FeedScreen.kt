@@ -1173,7 +1173,7 @@ internal fun FeedPage(
         if (holder == null || !holder.firstFrame) {
             CoverImage(entry.item.coverUrl, entry.item.title,
                 entry.adapter.manifest.baseUrls.firstOrNull() ?: "",
-                Modifier.fillMaxSize(),
+                Modifier.fillMaxSize().progressiveBlurBottom(),
                 contentScale = ContentScale.Crop, tier = CoverTier.FULL)
             Box(Modifier.fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.25f)))
