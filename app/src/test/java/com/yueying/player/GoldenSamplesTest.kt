@@ -20,7 +20,7 @@ import java.io.File
 
 /**
  * 样本 golden 回归（P0-4）：脱敏样本在仓库根 samples/，期望在各目录
- * expected.json。改规则（assets/rules/*.json）或 MacCMS/声明式解析前
+ * expected.json。改规则（assets/rules 下 json）或 MacCMS/声明式解析前
  * 先跑本测试：./ci.sh（离线）或 ./gradlew :app:testDebugUnitTest。
  * 样本为构造数据（example.invalid 域名），不含真实站点内容与凭据。
  */
