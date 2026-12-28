@@ -45,6 +45,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * 安全区 padding（状态栏/导航栏/挖孔，不含 IME）：键盘避让只靠
@@ -94,21 +101,80 @@ internal val YueLightColors = lightColorScheme(
 )
 
 
-/** 液态玻璃材质（无新依赖的近似实现）：半透明面 + 顶部高光描边 + 柔和投影。
- *  真 backdrop blur 需 RenderEffect 且会糊内容本身，故用透光面模拟，性能更稳。 */
+/**
+ * 液态玻璃材质：半透明面 + 高光描边（假玻璃，默认全站）。
+ *
+ * 批次E 真模糊：[backdrop]=true 的静态面（顶栏/底栏/抽屉）在
+ * API 37.2+（反射确认 RenderNode.setBackdropRenderEffect 存在）、
+ * 非低端机、非省电模式时走真 backdrop blur——RenderNode 记录
+ * tint/描边并挂 createBlurEffect 的 backdrop effect，绘制时
+ * nativeCanvas.drawRenderNode，内容本身不糊。任一条件不满足或
+ * 反射/绘制失败，一律回落假玻璃，绝不崩溃。列表行卡/刷剧流
+ * 不传 backdrop，防滚动掉帧。门禁见 BackdropGate。
+ */
 @Composable
 internal fun Modifier.glassSurface(shape: RoundedCornerShape = RoundedCornerShape(22.dp),
-    container: Color? = null, borderColor: Color? = null): Modifier {
+    container: Color? = null, borderColor: Color? = null,
+    backdrop: Boolean = false): Modifier {
     val scheme = MaterialTheme.colorScheme
     val light = scheme.background.luminance() > 0.5f
     // 设计稿玻璃无白底：深色白 8% 透光面 + 白 14% 高光描边；浅色暖白 32%
     // 半透明（透出背景渐变，不再 55% 近实白）；胶囊/抽屉传专用深色材质色
-    return this
-        .clip(shape)
-        .background(container ?: if (light) Color(0xFFFBF8F1).copy(alpha = 0.32f)
-            else Color.White.copy(alpha = 0.08f), shape)
-        .border(1.dp, borderColor ?: if (light) scheme.outline.copy(alpha = 0.4f)
-            else Color.White.copy(alpha = 0.14f), shape)
+    val tint = container ?: if (light) Color(0xFFFBF8F1).copy(alpha = 0.32f)
+        else Color.White.copy(alpha = 0.08f)
+    val stroke = borderColor ?: if (light) scheme.outline.copy(alpha = 0.4f)
+        else Color.White.copy(alpha = 0.14f)
+    val context = LocalContext.current
+    val useBackdrop = backdrop && BackdropGate.runtimeEnabled(context)
+    val node = remember(useBackdrop) {
+        if (useBackdrop) runCatching {
+            android.graphics.RenderNode("yueGlassBackdrop")
+        }.getOrNull() else null
+    }
+    if (node == null) {
+        return this.clip(shape).background(tint, shape)
+            .border(1.dp, stroke, shape)
+    }
+    return this.clip(shape).drawWithContent {
+        val w = size.width.toInt().coerceAtLeast(1)
+        val h = size.height.toInt().coerceAtLeast(1)
+        val radius = shape.topStart.toPx(size, this)
+        val drawn = runCatching {
+            node.setPosition(0, 0, w, h)
+            val canvas = node.beginRecording(w, h)
+            try {
+                val paint = android.graphics.Paint(
+                    android.graphics.Paint.ANTI_ALIAS_FLAG)
+                paint.color = tint.toArgb()
+                canvas.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(),
+                    radius, radius, paint)
+                paint.style = android.graphics.Paint.Style.STROKE
+                paint.strokeWidth = 1.dp.toPx()
+                paint.color = stroke.toArgb()
+                val inset = paint.strokeWidth / 2f
+                canvas.drawRoundRect(inset, inset, w - inset, h - inset,
+                    radius, radius, paint)
+            } finally {
+                node.endRecording()
+            }
+            // 反射挂 backdrop blur（compileSdk 36 无此 API，禁止直引）；
+            // 失败抛异常走下方假玻璃兜底绘制
+            val effect = android.graphics.RenderEffect.createBlurEffect(
+                24f, 24f, android.graphics.Shader.TileMode.CLAMP)
+            node.javaClass.getMethod("setBackdropRenderEffect",
+                android.graphics.RenderEffect::class.java)
+                .invoke(node, effect)
+            drawContext.canvas.nativeCanvas.drawRenderNode(node)
+            true
+        }.getOrDefault(false)
+        if (!drawn) {
+            // 回落假玻璃：同 tint/描边直接画，不留空白面
+            drawRoundRect(tint, cornerRadius = CornerRadius(radius, radius))
+            drawRoundRect(stroke, cornerRadius = CornerRadius(radius, radius),
+                style = Stroke(1.dp.toPx()))
+        }
+        drawContent()
+    }
 }
 
 /**

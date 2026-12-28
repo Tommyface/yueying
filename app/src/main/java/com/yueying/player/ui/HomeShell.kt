@@ -117,7 +117,7 @@ internal fun HomeTopBar(
     Row(verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth()
             .shadow(10.dp, RoundedCornerShape(999.dp), clip = false)
-            .glassSurface(RoundedCornerShape(999.dp))
+            .glassSurface(RoundedCornerShape(999.dp), backdrop = true) // 静态面真模糊（批次E）
             .padding(horizontal = 14.dp, vertical = 7.dp)) {
         Text(when (tab) {
             HomeTab.DISCOVER -> "悦影"
@@ -734,7 +734,8 @@ internal fun BoxScope.HomeBottomNav(
                 .shadow(10.dp, RoundedCornerShape(999.dp), clip = false)
                 .glassSurface(RoundedCornerShape(999.dp),
                     container = Color(0xFF0C0C10).copy(alpha = 0.34f),
-                    borderColor = Color.White.copy(alpha = 0.14f))
+                    borderColor = Color.White.copy(alpha = 0.14f),
+                    backdrop = true) // 静态面真模糊（批次E）
                 .padding(horizontal = 5.dp, vertical = 5.dp)) {
             @Composable
             fun androidx.compose.foundation.layout.RowScope.navItem(target: HomeTab, icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -811,7 +812,8 @@ internal fun HomeCategoryPicker(
                 container = if (pickerDark) Color(0xFF22232E).copy(alpha = 0.88f)
                     else Color(0xFFFBF8F1).copy(alpha = 0.92f),
                 borderColor = if (pickerDark) Color.White.copy(alpha = 0.2f)
-                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                backdrop = true) // 静态面真模糊（批次E）
             .clickable(interactionSource = remember {
                 androidx.compose.foundation.interaction.MutableInteractionSource()
             }, indication = null) {},
@@ -966,7 +968,8 @@ internal fun HomeSourceDrawer(
                 container = if (sheetDark) Color(0xFF22232E).copy(alpha = 0.93f)
                     else Color(0xFFFBF8F1).copy(alpha = 0.96f),
                 borderColor = if (sheetDark) Color.White.copy(alpha = 0.2f)
-                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                backdrop = true) // 静态面真模糊（批次E）
             .clickable(interactionSource = remember {
                 androidx.compose.foundation.interaction.MutableInteractionSource()
             }, indication = null) {},

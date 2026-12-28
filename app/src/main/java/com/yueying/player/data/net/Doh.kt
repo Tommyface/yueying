@@ -251,7 +251,7 @@ object DohDns : Dns {
                     .build()
                 bootstrapClient.newCall(request).execute().use { resp ->
                     if (!resp.isSuccessful) null
-                    else resp.body?.string()?.let { parseDohAnswer(it, type) }
+                    else resp.body.string().let { parseDohAnswer(it, type) }
                 }
             }.getOrNull() ?: continue
             if (answer.addresses.isNotEmpty()) return answer

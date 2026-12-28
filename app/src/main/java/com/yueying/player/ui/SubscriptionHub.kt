@@ -289,7 +289,8 @@ internal fun SubscriptionDrawer(
                 container = if (sheetDark) Color(0xFF22232E).copy(alpha = 0.93f)
                     else Color(0xFFFBF8F1).copy(alpha = 0.96f),
                 borderColor = if (sheetDark) Color.White.copy(alpha = 0.2f)
-                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                backdrop = true) // 静态面真模糊（批次E）
             .clickable(interactionSource = remember {
                 androidx.compose.foundation.interaction.MutableInteractionSource()
             }, indication = null) {},
@@ -424,7 +425,8 @@ internal fun SubscriptionDrawer(
                         borderColor = if (sheetDark)
                             Color.White.copy(alpha = 0.2f)
                         else MaterialTheme.colorScheme.outline
-                            .copy(alpha = 0.4f))
+                            .copy(alpha = 0.4f),
+                        backdrop = true) // 静态面真模糊（批次E）
                     .clickable(interactionSource = remember {
                         androidx.compose.foundation.interaction
                             .MutableInteractionSource()

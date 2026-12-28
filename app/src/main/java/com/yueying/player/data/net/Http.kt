@@ -283,7 +283,7 @@ object Http {
                 override fun onResponse(call: Call, response: Response) {
                     val result = try {
                         response.use { resp ->
-                            val charset = resp.body?.contentType()?.charset()
+                            val charset = resp.body.contentType()?.charset() // OkHttp5 body 非空
                                 ?: Charsets.UTF_8
                             // 响应体上限（P2-41）：异常大响应不全量入内存 OOM
                             val bytes = readCapped(resp)
@@ -315,7 +315,7 @@ object Http {
     const val MAX_BODY_BYTES = 8 * 1024 * 1024
 
     private fun readCapped(resp: Response): ByteArray {
-        val body = resp.body ?: return ByteArray(0)
+        val body = resp.body // OkHttp5 body 非空
         if (body.contentLength() > MAX_BODY_BYTES) {
             throw SourceException(SourceError.PARSE,
                 "响应过大（${body.contentLength() / 1024}KB）${resp.request.url}")

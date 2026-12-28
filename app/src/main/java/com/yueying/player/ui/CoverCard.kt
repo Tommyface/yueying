@@ -37,7 +37,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import coil3.asDrawable
+import coil3.compose.AsyncImage
+import coil3.request.crossfade
+import coil3.request.diskCacheKey
+import coil3.request.memoryCacheKey
+import coil3.request.placeholderMemoryCacheKey
+import coil3.request.precision
+import coil3.request.scale
+import coil3.request.setHeader
+import coil3.request.size
 import com.yueying.player.data.PrivacySettings
 import com.yueying.player.domain.model.Item
 import com.yueying.player.ui.CoverTier
@@ -258,12 +267,12 @@ internal fun CoverImage(
             // 统一 ImageLoader（M 批 #18）：共享连接池、解密拦截器、
             // 内存/磁盘上限明示
             imageLoader = CoverLoader.get(context),
-            model = coil.request.ImageRequest.Builder(context)
+            model = coil3.request.ImageRequest.Builder(context)
                 .data(url)
                 .size(tier.widthPx, tier.heightPx)
-                .scale(if (tier.fit) coil.size.Scale.FIT
-                    else coil.size.Scale.FILL)
-                .precision(coil.size.Precision.INEXACT)
+                .scale(if (tier.fit) coil3.size.Scale.FIT
+                    else coil3.size.Scale.FILL)
+                .precision(coil3.size.Precision.INEXACT)
                 .setHeader("Referer", effectiveReferer)
                 // 必须显式给浏览器 UA：不给时 OkHttp 默认 okhttp/x，
                 // 部分封面 CDN 按 UA 拦截（LissAV imgcdn10.vcwinford.cc
@@ -283,7 +292,8 @@ internal fun CoverImage(
             contentDescription = title,
             contentScale = contentScale,
             onSuccess = { state ->
-                val d = state.result.drawable
+                // Coil3：成功结果为 coil3.Image，asDrawable 转 Drawable
+                val d = state.result.image.asDrawable(context)
                 if (d.intrinsicWidth > 0 && d.intrinsicHeight > 0)
                     onIntrinsicAspect?.invoke(
                         d.intrinsicWidth.toFloat() / d.intrinsicHeight)

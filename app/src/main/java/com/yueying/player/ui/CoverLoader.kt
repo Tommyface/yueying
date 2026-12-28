@@ -1,9 +1,12 @@
 package com.yueying.player.ui
 
 import android.content.Context
-import coil.ImageLoader
-import coil.disk.DiskCache
-import coil.memory.MemoryCache
+import coil3.ImageLoader
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.crossfade
+import okio.Path.Companion.toOkioPath
 import com.yueying.player.data.net.Http
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Semaphore
@@ -106,7 +109,7 @@ object CoverLoader {
         if (!CoverCrypto.isEncrypted(url) && parkRules.isEmpty()) {
             return@Interceptor response
         }
-        val body = response.body ?: return@Interceptor response
+        val body = response.body // OkHttp5：body 非空
         if (!CoverCrypto.isEncrypted(url)) {
             val peek = runCatching {
                 body.source().peek().readByteArray(16)
@@ -154,15 +157,24 @@ object CoverLoader {
     /** 全 App 唯一 ImageLoader：内存 20% 堆、磁盘 128MB 明示上限。 */
     fun get(context: Context): ImageLoader = loader ?: synchronized(this) {
         loader ?: ImageLoader.Builder(context.applicationContext)
-            .okHttpClient(client)
+            // Coil3：okHttpClient() 已移除，改 components 注册
+            // OkHttp fetcher 并注入共享 client（连接池/分发器/
+            // 解密拦截器/无 Cookie 全部保留）；缺 coil-network-okhttp
+            // 依赖时网络图会静默失败，故 build.gradle 显式声明。
+            // 注：Coil3 磁盘缓存目录/格式与 Coil2 不同，升级后旧
+            // 封面缓存一次性失效重下（covers 目录同名新格式）。
+            .components {
+                add(OkHttpNetworkFetcherFactory(callFactory = { client }))
+            }
             .memoryCache {
-                MemoryCache.Builder(context.applicationContext)
-                    .maxSizePercent(0.20).build()
+                // Coil3：Builder 无 Context 参，maxSizePercent 带 Context
+                MemoryCache.Builder()
+                    .maxSizePercent(context.applicationContext, 0.20).build()
             }
             .diskCache {
                 DiskCache.Builder()
                     .directory(context.applicationContext.cacheDir
-                        .resolve("covers"))
+                        .resolve("covers").toOkioPath())
                     .maxSizeBytes(128L * 1024 * 1024)
                     .build()
             }
@@ -205,8 +217,7 @@ object CoverLoader {
                                     throw IllegalStateException(
                                         "图片下载失败 HTTP ${resp.code}")
                                 }
-                                val body = resp.body
-                                    ?: throw IllegalStateException("图片下载为空")
+                                val body = resp.body // OkHttp5：body 非空
                                 if (body.contentLength() > MAX_IMAGE_BYTES) {
                                     throw IllegalStateException("图片过大")
                                 }

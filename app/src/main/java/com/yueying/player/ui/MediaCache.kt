@@ -620,7 +620,7 @@ private class OkHttpMediaDataSource(
         openedUri = Uri.parse(resp.request.url.toString())
         if (!resp.isSuccessful) {
             val body = runCatching {
-                resp.body?.byteStream()?.use { stream ->
+                resp.body.byteStream().use { stream ->
                     val buf = ByteArray(8192)
                     var total = 0
                     while (total < buf.size) {
@@ -636,10 +636,9 @@ private class OkHttpMediaDataSource(
                 resp.code, resp.message, null, responseHeaders,
                 dataSpec, body ?: ByteArray(0))
         }
-        val stream = resp.body?.byteStream()
-            ?: java.io.ByteArrayInputStream(ByteArray(0))
+        val stream = resp.body.byteStream() // OkHttp5 body 非空
         input = stream
-        var contentLength = resp.body?.contentLength() ?: -1L
+        var contentLength = resp.body.contentLength() // OkHttp5 body 非空
         // 服务器忽略 Range 返回 200 全量：跳过 position 字节对齐
         if (dataSpec.position != 0L && resp.code == 200) {
             try {

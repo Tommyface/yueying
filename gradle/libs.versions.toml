@@ -18,7 +18,12 @@
 agp = "8.13.2"
 kotlin = "2.3.21"
 ksp = "2.3.16"
-composeBom = "2024.12.01"
+# 批次E：Compose BOM 2024.12.01 -> 2026.06.01（Compose 1.11.4 /
+# Material3 1.4.0）。未取 1.13/BOM 2026.12.00：其要求 compileSdk
+# 37.1、AGP 9.1+、Gradle 9.3.1+，而 CI workflow 固定 Gradle 8.13 +
+# sdkmanager android-36/build-tools 35，本批不改 workflow，故取现
+# CI 上限。将来升 1.13 须先改 workflow 三处（见批次E报告）。
+composeBom = "2026.06.01"
 media3 = "1.11.2"
 # Room 2.7.2（批次B CI 修复）：2.6.1 的处理器在 KSP2 下处理
 # 返回 Unit 的 DAO 方法时报 unexpected jvm signature V
@@ -27,8 +32,10 @@ media3 = "1.11.2"
 # 离线缓存，手动流水线仍用旧 allowlist 出包，联网构建后须
 # 重生成 deps-allowlist 并审查。
 room = "2.7.2"
-okhttp = "4.12.0"
-coil = "2.7.0"
+okhttp = "5.5.1" # 批次E：4.12.0 -> 5.5.1（最新稳定）
+# 批次E：Coil 2.7.0 -> 3.5.0。未取最新 3.7.0：3.6+ 要求
+# compileSdk 37，现 CI 只有 android-36；3.5.0 为 compileSdk 36 上限。
+coil = "3.5.0"
 jsoup = "1.18.3"
 serialization = "1.7.3"
 coroutines = "1.9.0"
@@ -44,7 +51,8 @@ androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstall
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
-compose-material-icons-core = { module = "androidx.compose.material:material-icons-core", version = "1.7.6" }
+# 批次E：去掉钉死的 1.7.6，版本走 Compose BOM（与新 BOM 对齐，防冲突）
+compose-material-icons-core = { module = "androidx.compose.material:material-icons-core" }
 compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 # navigation-compose 已移除（P2-24，悬空未用）
 # lifecycle-viewmodel-compose 已移除（S 批，全仓零 ViewModel 使用）
@@ -67,7 +75,9 @@ room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
-coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+# Coil3 网络图必须显式加 okhttp fetcher，否则网络图静默失败（批次E）
+coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
