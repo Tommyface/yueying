@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ 数据提取规则：云备份与设备迁移同口径排除凭据/
+     Cookie/口令哈希偏好与可重建大缓存，理由见 backup_rules.xml。 -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="bilio9.xml" />
+        <exclude domain="sharedpref" path="challenge_cookies.xml" />
+        <exclude domain="sharedpref" path="ui.xml" />
+        <exclude domain="file" path="media-cache" />
+        <exclude domain="file" path="snapshots" />
+        <exclude domain="file" path="crash" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="bilio9.xml" />
+        <exclude domain="sharedpref" path="challenge_cookies.xml" />
+        <exclude domain="sharedpref" path="ui.xml" />
+        <exclude domain="file" path="media-cache" />
+        <exclude domain="file" path="snapshots" />
+        <exclude domain="file" path="crash" />
+    </device-transfer>
+</data-extraction-rules>

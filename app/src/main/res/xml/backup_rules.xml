@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 及以下 Auto Backup 规则（API 31+ 见 data_extraction_rules）。
+     排除：bilio 凭据密文（Keystore 密钥不随备份走，恢复后解不开只会
+     遮蔽）、验证 Cookie、含成人模式口令哈希的 ui 偏好（云端可离线
+     爆破短口令）、分片/快照/崩溃等可重建大缓存（Auto Backup 25MB
+     配额会被它们挤爆，导致收藏/历史数据库备份失败）。
+     收藏/历史/阅读/手动源/订阅/规则等用户数据照常备份。 -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="bilio9.xml" />
+    <exclude domain="sharedpref" path="challenge_cookies.xml" />
+    <exclude domain="sharedpref" path="ui.xml" />
+    <exclude domain="file" path="media-cache" />
+    <exclude domain="file" path="snapshots" />
+    <exclude domain="file" path="crash" />
+</full-backup-content>

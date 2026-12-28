@@ -1,0 +1,40 @@
+{
+  "code": 1,
+  "page": 1,
+  "pagecount": 3,
+  "limit": 20,
+  "total": 55,
+  "list": [
+    {
+      "vod_id": 123,
+      "vod_name": " 示例剧甲 ",
+      "vod_pic": "https://cdn.example.invalid/123.jpg",
+      "vod_remarks": "更新至第8集",
+      "type_name": "电视剧"
+    },
+    {
+      "vod_id": 124,
+      "vod_name": "示例电影乙",
+      "vod_pic": "https://cdn.example.invalid/124.jpg",
+      "vod_year": "2026",
+      "type_name": "电影"
+    },
+    {
+      "vod_id": 123,
+      "vod_name": "重复条目应去重",
+      "vod_pic": "https://cdn.example.invalid/dup.jpg",
+      "type_name": "电视剧"
+    },
+    {
+      "vod_id": "",
+      "vod_name": "空id应丢弃",
+      "type_name": "电影"
+    },
+    {
+      "vod_id": 125,
+      "vod_name": "成人分类条目应过滤",
+      "vod_pic": "https://cdn.example.invalid/125.jpg",
+      "type_name": "成人专区"
+    }
+  ]
+}

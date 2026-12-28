@@ -1,0 +1,59 @@
+{
+  "categories": [
+    {
+      "id": "1",
+      "name": "电影"
+    },
+    {
+      "id": "2",
+      "name": "电视剧"
+    }
+  ],
+  "page": {
+    "hasMore": true,
+    "items": [
+      {
+        "id": "123",
+        "title": "示例剧甲",
+        "cover": "https://cdn.example.invalid/123.jpg",
+        "subtitle": "更新至第8集"
+      },
+      {
+        "id": "124",
+        "title": "示例电影乙",
+        "cover": "https://cdn.example.invalid/124.jpg",
+        "subtitle": "2026"
+      }
+    ]
+  },
+  "detail": {
+    "title": "示例剧甲",
+    "description": "示例简介。",
+    "lines": [
+      {
+        "id": "0",
+        "name": "线路一",
+        "episodes": [
+          {
+            "name": "第1集",
+            "episodeId": "https://cdn.example.invalid/123/1.m3u8"
+          },
+          {
+            "name": "第2集",
+            "episodeId": "https://cdn.example.invalid/123/2.m3u8"
+          }
+        ]
+      },
+      {
+        "id": "1",
+        "name": "线路二",
+        "episodes": [
+          {
+            "name": "第1集",
+            "episodeId": "https://cdn2.example.invalid/123/1.m3u8"
+          }
+        ]
+      }
+    ]
+  }
+}

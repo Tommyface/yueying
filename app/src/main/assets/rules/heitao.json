@@ -1,0 +1,109 @@
+{
+  "id": "heitao",
+  "name": "黑桃短剧",
+  "enabled": true,
+  "base": "https://heitaodj.com",
+  "referer": "https://heitaodj.com/",
+  "cookie": "heitao_age_confirmed=1",
+  "list": {
+    "path": "/index.php/vod/free.html",
+    "pagedPath": "/index.php/vod/free/page/{page}.html",
+    "card": ".m-item",
+    "idRegex": "/vod/detail/id/(\\d+)\\.html",
+    "title": [
+      "attr:title",
+      ".stitle a",
+      "img@alt"
+    ],
+    "cover": [
+      "img@src",
+      "img@data-original",
+      "img@data-src"
+    ],
+    "container": [
+      "div",
+      "li",
+      "article"
+    ]
+  },
+  "categories": [
+    {
+      "id": "free",
+      "name": "免费专区",
+      "path": "/index.php/vod/free.html",
+      "pagedPath": "/index.php/vod/free/page/{page}.html"
+    },
+    {
+      "id": "type1",
+      "name": "现代都市",
+      "path": "/index.php/vod/type/id/1.html",
+      "pagedPath": "/index.php/vod/type/id/1/page/{page}.html"
+    },
+    {
+      "id": "type2",
+      "name": "古装传奇",
+      "path": "/index.php/vod/type/id/2.html",
+      "pagedPath": "/index.php/vod/type/id/2/page/{page}.html"
+    },
+    {
+      "id": "type3",
+      "name": "仙侠玄幻",
+      "path": "/index.php/vod/type/id/3.html",
+      "pagedPath": "/index.php/vod/type/id/3/page/{page}.html"
+    },
+    {
+      "id": "type4",
+      "name": "科幻脑洞",
+      "path": "/index.php/vod/type/id/4.html",
+      "pagedPath": "/index.php/vod/type/id/4/page/{page}.html"
+    },
+    {
+      "id": "type5",
+      "name": "灵异悬疑",
+      "path": "/index.php/vod/type/id/5.html",
+      "pagedPath": "/index.php/vod/type/id/5/page/{page}.html"
+    },
+    {
+      "id": "type6",
+      "name": "其他短剧",
+      "path": "/index.php/vod/type/id/6.html",
+      "pagedPath": "/index.php/vod/type/id/6/page/{page}.html"
+    }
+  ],
+  "search": {
+    "path": "/index.php/vod/search/wd/{kw}.html"
+  },
+  "detail": {
+    "path": "/index.php/vod/detail/id/{id}.html",
+    "title": [
+      "h1",
+      "title"
+    ],
+    "cover": [
+      "img@data-original",
+      "img@src"
+    ],
+    "desc": [
+      "meta[name=description]@content"
+    ],
+    "episodes": {
+      "selector": "a[href*=/vod/play/id/]",
+      "idRegex": "/play/id/(\\d+)/sid/(\\d+)/nid/(\\d+)\\.html",
+      "label": [
+        "text"
+      ]
+    }
+  },
+  "play": {
+    "path": "/index.php/vod/player/id/{id}/nid/{p3}/sid/{p2}.html",
+    "jsonFrom": "player_aaaa",
+    "urlFields": [
+      "url",
+      "link"
+    ],
+    "encryptField": "encrypt",
+    "decode": "auto",
+    "referer": true
+  },
+  "note": "详情页只给 1 个播放链接（立即播放），选集列表由播放页 JS 渲染、无 nid 链接，因此分集数固定为 1；与内置 HeitaoAdapter 行为一致，不是选择器失效。 分类 2026-12-27 实测：导航免费专区 + /vod/type/id/1-6（现代都市/古装传奇/仙侠玄幻/科幻脑洞/灵异悬疑/其他短剧），type 页卡片 .m-item 与分页 /page/{n}.html 已验证；非免费剧播放锁定仍按原 resolve 报错，不绕过。"
+}

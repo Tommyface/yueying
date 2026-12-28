@@ -1,0 +1,1061 @@
+[
+  {
+    "id": "911bl",
+    "name": "911爆料",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://r0jn9.itlfjfrz.cc",
+      "https://911.wsmnaptw.cc",
+      "https://blw66.com"
+    ],
+    "note": "Mirages WordPress；/category/jrgb/、/search/<kw>/、/archives/<id>/；DPlayer data-config",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY",
+      "ARTICLE"
+    ],
+    "adapter": "code:mirages"
+  },
+  {
+    "id": "mxdm",
+    "name": "MX动漫",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.880nnn.com"
+    ],
+    "note": "MacCMS HTML；/type/{cat}/{n}/、/search/?wd=、/detail/{id}/、/play/{id}-{sid}-{nid}/；直连失效走 relay",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "rule"
+  },
+  {
+    "id": "mirages",
+    "name": "Mirages合集",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://a.jacyirlv.cc",
+      "https://b.jacyirlv.cc",
+      "https://c.jacyirlv.cc",
+      "https://album.glzagpui.cc"
+    ],
+    "note": "Mirages WordPress 站群；同上模板",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ]
+  },
+  {
+    "id": "jcydm",
+    "name": "囧次元",
+    "type": "api",
+    "enabled": false,
+    "baseUrls": [
+      "https://www.jcydm1.com"
+    ],
+    "note": "MacCMS v10；/index.php/vod/type/id/21.html；play 页 JSON url",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "rule"
+  },
+  {
+    "id": "xingya",
+    "name": "星芽短剧",
+    "type": "api",
+    "enabled": false,
+    "baseUrls": [
+      "https://app.whjzjx.cn"
+    ],
+    "note": "设备号匿名登录→JWT；sign=md5(query+ts)；/cloud/v2/theater/home_page、/v3/search",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ]
+  },
+  {
+    "id": "chunse",
+    "name": "春色短剧",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://mobile.opcbzrh.com/app-api/v1"
+    ],
+    "note": "游客 Bearer（POST /auth/guest）+ /dramas /single-videos /episodes/{id}/playback-access",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY",
+      "RANKINGS"
+    ],
+    "adapter": "code:chunse"
+  },
+  {
+    "id": "chengguo",
+    "name": "橙果短剧",
+    "type": "html",
+    "enabled": true,
+    "baseUrls": [
+      "https://12.cyjoifcwr.cc",
+      "https://chengguodj.com",
+      "https://chengguo7.com",
+      "https://11.fhhozyfpm.cc",
+      "https://qwe.oysczlat.cc"
+    ],
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "code:chengguo"
+  },
+  {
+    "id": "jinguoduanju",
+    "name": "禁果短剧",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://jinguoduanju.app/api/v1"
+    ],
+    "note": "/dramas?navigationId=6、/dramas/{id}、/episodes/{id}/play；无头直连最快",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ]
+  },
+  {
+    "id": "hongguo",
+    "name": "红果短剧",
+    "type": "api",
+    "enabled": false,
+    "baseUrls": [
+      "https://hongguoduanju.com"
+    ],
+    "note": "网页通道 _ROUTER_DATA；/category/real-drama、/detail?series_id=、/video/public/<vid>/360p.mp4",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ]
+  },
+  {
+    "id": "hongdou",
+    "name": "红豆短剧",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://hdandroidapi1.dfaixnsaas.cc"
+    ],
+    "note": "h5-api v1；UA=aisaas-app/1.0.3；preview.m3u8→index.m3u8；playback-refresh v3",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY",
+      "RANKINGS"
+    ],
+    "adapter": "code:hongdou"
+  },
+  {
+    "id": "wangguo",
+    "name": "网果伍果",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.duanju55.com",
+      "https://www.duanju2.com"
+    ],
+    "note": "MacCMS 双站；/index.php/vod/type/id/1.html；player_aaaa JSON",
+    "options": {
+      "needsVerify": "1"
+    },
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ]
+  },
+  {
+    "id": "huaguo",
+    "name": "花果",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.zywest263.com"
+    ],
+    "note": "MacCMS /zywtype/27.html；X-CDN PoW（init→SHA256 前导零→verify）",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "code:huaguo"
+  },
+  {
+    "id": "huakui",
+    "name": "花魁短剧",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://huakui.net"
+    ],
+    "note": "Next.js；/drama/<slug>/<chapterId>/；videoUrl→/h5/m3u8/…；locked 集报错",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "code:huakui"
+  },
+  {
+    "id": "lizhi",
+    "name": "荔枝短剧",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://liz01.com",
+      "https://api.lzappcsa.com",
+      "https://api.lzappaaa.com",
+      "https://api.lzappcfsw.com"
+    ],
+    "note": "liz01.com /api/v1 明文 JSON；带 X-Client-Type: app 可解 11-13 集 App 专享。JsonApi 配置全在 options（P2-22），改接口只改这里",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "template:jsonapi",
+    "options": {
+      "apiPath": "/api/v1",
+      "listPath": "/drama/list?page={page}&size=24",
+      "searchPath": "/search?keyword={kw}&page={page}&size=24",
+      "detailPath": "/drama/{id}",
+      "episodesPath": "/drama/{id}/episodes",
+      "playPath": "/drama/{id}/ep/{ep}",
+      "itemsPath": "$.data.page.items[*]",
+      "searchItemsPath": "$.data.result.page.items[*]",
+      "episodesJsonPath": "$.data[*]",
+      "playUrlPath": "$.data.playbackUrl",
+      "coverField": "coverUrl",
+      "episodeIdField": "epNo",
+      "headers": "X-Client-Type:app"
+    }
+  },
+  {
+    "id": "yeguo",
+    "name": "野果短剧",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://22e8d4.hcyhkokt.cc",
+      "https://as.hcyhkokt.cc",
+      "https://22e8d4.jihhwozu.cc",
+      "https://as.jihhwozu.cc",
+      "https://blue.ekzhadks.cc",
+      "https://yeguodj.com"
+    ],
+    "note": "线路池 + POST /api.php/api/…；响应体 AES-CBC 解密",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "code:yeguo"
+  },
+  {
+    "id": "jinpai",
+    "name": "金牌影视",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.jiabaide.cn"
+    ],
+    "note": "sign=sha1(md5hex(qs&key&t))；/api/mw-movie/anonymous/*；Next.js 详情页",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "code:jinpai"
+  },
+  {
+    "id": "hanxiaoquan",
+    "name": "韩小圈",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.jennyhow.com"
+    ],
+    "note": "MacCMS；/hxq/{cat}.html → /hxq/{cat}-{n}.html；/hanxiaoquan/{id}.html；/play/{id}-{sid}-{n}.html",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "rule"
+  },
+  {
+    "id": "madou",
+    "name": "麻豆社",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://madou.club"
+    ],
+    "note": "WordPress；rawId=作品URL；iframe→dash.madou.club 播放页 token+m3u8",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY",
+      "ARTICLE"
+    ],
+    "adapter": "code:madou"
+  },
+  {
+    "id": "huangjia",
+    "name": "黄家短剧",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://d1f90nnr9zqixt.cloudfront.net"
+    ],
+    "note": "21 条内置 LIB；/api/app/media/m3u8/<prefix>/<rel>.m3u8?token=JWT（禁带 Referer）",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ]
+  },
+  {
+    "id": "huangguo-official",
+    "name": "51短剧",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://dq8n1stgzdrm7.cloudfront.net",
+      "https://blue.xdrgcewe.cc"
+    ],
+    "note": "hg-* SSR 模板；/newest、/search/?keyword=、/video/<id>/ep-<n>/；取流 GET /api/videos/<id>/play?ep=&playback_shell=1",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY",
+      "RANKINGS"
+    ],
+    "adapter": "code:duanju51"
+  },
+  {
+    "id": "huangguo",
+    "name": "黄果短剧",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://f17d8.gcnvuvpqf.cc",
+      "https://thu.ebjztzjm.cc",
+      "https://d2f1636icqru0f.cloudfront.net",
+      "https://pku.ebjztzjm.cc",
+      "https://fdu.ebjztzjm.cc",
+      "https://nju.ebjztzjm.cc",
+      "https://zju.ebjztzjm.cc",
+      "https://xmu.ebjztzjm.cc",
+      "https://d2prlw64zv3q3a.cloudfront.net",
+      "https://fdu.gcnvuvpqf.cc",
+      "https://thu.gcnvuvpqf.cc",
+      "https://46a98.tzxlhplk.cc",
+      "https://huangguoai.io",
+      "https://huangguodrama.io",
+      "https://nju.spvozikpe.cc",
+      "https://huangguoai.com"
+    ],
+    "note": "EdgeCrypto dx150-edge-v1 API adapter",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "code:huangguo"
+  },
+  {
+    "id": "huanggua",
+    "name": "黄瓜短剧",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://d3j082m2h0phd0.cloudfront.net"
+    ],
+    "note": "App JSON API：HMAC-SHA1 签名 + AES-256-CBC 响应体；POST /api/app/playlet/*",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "code:huanggua"
+  },
+  {
+    "id": "huangdou",
+    "name": "黄豆短剧",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://iwgsqufx.cc",
+      "https://roufquunbu.cc",
+      "https://lzlukvca.cc",
+      "https://xqjurgek.top",
+      "https://eyeonneb.cc",
+      "https://xqjzvcvt.top"
+    ],
+    "note": "AES-256-CBC + gzip + HMAC-SHA256 加密 API（Dart|… 签名）；xqjzvcvt.top 为 m3u 文件同库镜像（2026-12-27 实测 API 可用），只走签名取流，锁定集 is_preview 抛 LOGIN_REQUIRED",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY",
+      "RANKINGS"
+    ],
+    "adapter": "code:huangdou"
+  },
+  {
+    "id": "heitao",
+    "name": "黑桃短剧",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://heitaodj.com",
+      "https://www.heitaodj.com",
+      "https://heitaodj1.com",
+      "https://heitaodj2.com",
+      "https://heitaodj3.com",
+      "https://heitaodj4.com",
+      "https://heitaodj5.com",
+      "https://heitaodj6.com",
+      "https://heitaodj7.com",
+      "https://heitaodj8.com",
+      "https://heitaodj9.com",
+      "https://heitaodj10.com",
+      "https://zy.heitaodj.com",
+      "https://ys.heitaodj.com",
+      "https://zy.djqiepian.app"
+    ],
+    "note": "MacCMS 免费专区 /index.php/vod/free.html；Cookie heitao_age_confirmed=1；player_aaaa",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "rule"
+  },
+  {
+    "id": "hema",
+    "name": "河马剧场",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.kuaikaw.cn"
+    ],
+    "note": "Next.js __NEXT_DATA__：/browse/0/{n}、/seo/video/6007 搜索、/drama/{id}；播放走 App 门户 freevideo.zqqds.cn/portal/1139（AES-128-CBC，alg HG45LKBS）",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "code:hema"
+  },
+  {
+    "id": "huangju",
+    "name": "黄剧",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://huangju.net"
+    ],
+    "note": "/auth/guest→Bearer；/dramas?page=&sort=new、/dramas/{slug-id}、/play/{episodeId}；API 兜底 d29xyfpap7lij5.cloudfront.net",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY",
+      "RANKINGS"
+    ],
+    "adapter": "code:huangju"
+  },
+  {
+    "id": "ezdmw",
+    "name": "E站",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.ezdmw.org",
+      "https://m.ezdmw.org",
+      "https://ezdmw.org"
+    ],
+    "note": "首页 40 部；搜索 /Index/search_some.html?searchText=&page=<offset>；详情 /Index/bangumi/<id>.html；播放 /Index/video/<epId>.html",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ]
+  },
+  {
+    "id": "sorani",
+    "name": "青空次元",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.sorani.net"
+    ],
+    "note": "api.sorani.cc/sorani-cms/api：/video、/video/search、/video/{id}、/video/episode/{id}/play?lineCode=anime_jp_m3u8",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ]
+  },
+  {
+    "id": "faguo",
+    "name": "发果",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.xzyx168.com"
+    ],
+    "note": "MacCMS：/xzyxvt/duanjun.html（单页）、/xzyxvc/<kw>-wdyswzqun<p>num.html、/xzyxvd/<id>.html、/xzyxvp/<id>n<n>m<m>.html",
+    "options": {
+      "needsVerify": "1"
+    },
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ]
+  },
+  {
+    "id": "2048ai",
+    "name": "2048AI",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://2048ai.vip"
+    ],
+    "note": "API mdaiapi.2346dv1m.work/api/v1：/short-dramas、/videos、/search；m3u8 走解码代理 gwbe.jw5cqzrc.work",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY",
+      "RANKINGS"
+    ],
+    "adapter": "code:ai2048"
+  },
+  {
+    "id": "senlin",
+    "name": "森林资源",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://slapibf.com",
+      "https://beiyong.slapibf.com"
+    ],
+    "note": "MacCMS JSON 采集 api.php/provide/vod；t=20 精品推荐；单集长视频",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "template:maccms",
+    "options": {
+      "defaultType": "20"
+    }
+  },
+  {
+    "id": "zy155",
+    "name": "155影院",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.155api.com",
+      "https://155zy.com"
+    ],
+    "note": "MacCMS JSON 采集；t=38 女优明星",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "template:maccms",
+    "options": {
+      "defaultType": "38"
+    }
+  },
+  {
+    "id": "naixx",
+    "name": "奶香香",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.naixxzy.com"
+    ],
+    "note": "MacCMS JSON 采集；t=29 中文字幕",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "template:maccms",
+    "options": {
+      "defaultType": "29"
+    }
+  },
+  {
+    "id": "changzhang",
+    "name": "厂长资源",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.changzhang.tv",
+      "https://changzhang.one"
+    ],
+    "note": "MacCMS JSON 采集；t=5 短剧",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "template:maccms",
+    "options": {
+      "defaultType": "5"
+    }
+  },
+  {
+    "id": "aihuangdou",
+    "name": "黄桃短剧",
+    "type": "html",
+    "enabled": true,
+    "baseUrls": [
+      "https://aihuangdou.com"
+    ],
+    "note": "SSR /ai-duanju/ playback POST",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY",
+      "ARTICLE",
+      "RANKINGS"
+    ],
+    "adapter": "code:aihuangdou"
+  },
+  {
+    "id": "bilio9",
+    "name": "逼哩逼哩",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://bilio9.tv"
+    ],
+    "note": "App API playlet",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "code:bilio"
+  },
+  {
+    "id": "ck",
+    "name": "CK",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.ckzy1.com"
+    ],
+    "note": "MacCMS adult",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "template:maccms",
+    "options": {
+      "apiPath": "/api.php/provide/vod/"
+    }
+  },
+  {
+    "id": "gdlsp",
+    "name": "香奶儿",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.gdlsp.com"
+    ],
+    "note": "MacCMS adult",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "template:maccms",
+    "options": {
+      "apiPath": "/api/json.php"
+    }
+  },
+  {
+    "id": "kxgav",
+    "name": "白嫖",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.kxgav.com"
+    ],
+    "note": "MacCMS adult",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "template:maccms",
+    "options": {
+      "apiPath": "/api/json.php"
+    }
+  },
+  {
+    "id": "msnii",
+    "name": "美少女",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.msnii.com"
+    ],
+    "note": "MacCMS adult",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "template:maccms",
+    "options": {
+      "apiPath": "/api/json.php"
+    }
+  },
+  {
+    "id": "pgxdy",
+    "name": "黄AV",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.pgxdy.com"
+    ],
+    "note": "MacCMS adult",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "template:maccms",
+    "options": {
+      "apiPath": "/api/json.php"
+    }
+  },
+  {
+    "id": "xiaoji",
+    "name": "小鸡",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://api.xiaojizy.live"
+    ],
+    "note": "MacCMS adult",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "template:maccms",
+    "options": {
+      "apiPath": "/provide/vod/"
+    }
+  },
+  {
+    "id": "xrbsp",
+    "name": "淫水机",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://www.xrbsp.com"
+    ],
+    "note": "MacCMS adult",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "template:maccms",
+    "options": {
+      "apiPath": "/api/json.php"
+    }
+  },
+  {
+    "id": "huangguoac",
+    "name": "黄果漫剧",
+    "type": "html",
+    "enabled": true,
+    "baseUrls": [
+      "https://dbzo.eaojmjmco.cc",
+      "https://kh007t.eaojmjmco.cc",
+      "https://uboj5n.eaojmjmco.cc"
+    ],
+    "note": "huangguoac.net 发布页线路站 SSR+PoW",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "code:huangguoac"
+  },
+  {
+    "id": "heiliao",
+    "name": "黑料不打烊",
+    "type": "html",
+    "enabled": true,
+    "baseUrls": [
+      "https://hl365.com",
+      "https://dibolks7vim21.cloudfront.net",
+      "https://wbkovoow.cc"
+    ],
+    "note": "Typecho+Mirages 图文站；/category/<slug>/[n/]、/search/<kw>/[n/]、/archives/<id>.html；封面/正文图 z-image-loader-url（biacea 加密）；视频 dplayer data-config video.url（忽略广告流）；dbdy39/hlbdy1 为导航页勿作 base",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY",
+      "ARTICLE"
+    ],
+    "adapter": "code:heiliao"
+  },
+  {
+    "id": "duanju91",
+    "name": "91短剧",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://91dj1.com",
+      "https://91dj22.com",
+      "https://91dj5.com"
+    ],
+    "note": "playlet 协议（同野果族）；form POST /api.php/api/theater/exploreList、/api/search/result、/api/playlet/detail、/api/playlet/play；data AES-128-CBC；封面 pic.biacea.cn 加密图 CoverImage 已支持",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "code:duanju91"
+  },
+  {
+    "id": "baoliao51",
+    "name": "51爆料",
+    "type": "html",
+    "enabled": true,
+    "baseUrls": [
+      "https://album.cpziarsf.cc",
+      "https://able.cpziarsf.cc",
+      "https://album.mosomkcr.cc",
+      "https://d36tmvlqa1tkhg.cloudfront.net",
+      "https://www.51baoliao01.com"
+    ],
+    "note": "Typecho+Mirages 图文站；线路源自中转页 wyblw.com/51blk20.com（<词>.cpziarsf.cc 主、<词>.mosomkcr.cc 备、cloudfront 线路四），海外永久 51baoliao01.com；直连 403 PoW（sha256 前3零写 Cookie）；/category/jrbl/[n/]、/search/<kw>/[n/]、/archives/<id>/；封面 loadBannerDirect/正文图 data-xkrkllgl（pic.ljsjlr.cn 加密图 CoverImage 已支持）；视频 dplayer data-config video.url（hls.wobiuy.cn AES-128 HLS）",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY",
+      "ARTICLE"
+    ],
+    "adapter": "code:baoliao51"
+  },
+  {
+    "id": "huangguo-video",
+    "name": "黄果剧场",
+    "type": "html",
+    "enabled": true,
+    "baseUrls": [
+      "https://huangguoai.world",
+      "https://huangguoai.fit",
+      "https://huangguo.video"
+    ],
+    "note": "SSR卡片 /videos?category=all|3|2、/search?q=&content_page=、/series|video/<code>；data-hls+/api/preview-token凭证取/api/hls_key；会员集仅试看抛LOGIN_REQUIRED",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "code:huangguo-video"
+  },
+  {
+    "id": "languo",
+    "name": "蓝果短剧",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://languodrama.com",
+      "https://languo.ai"
+    ],
+    "note": "SSR /duanju/、/duanju/hot/、/ranking/、tags、搜索/search/video/<kw>/；videoInitialData，取流抓/video/<id>/ep-<n>/；HLS AES-128无Referer；封面bnghgs加密图；国内可能需代理",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY",
+      "RANKINGS"
+    ],
+    "adapter": "code:languo"
+  },
+  {
+    "id": "huangguoai",
+    "name": "黄果AI",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://f17d8.gcnvuvpqf.cc",
+      "https://thu.ebjztzjm.cc",
+      "https://d2f1636icqru0f.cloudfront.net",
+      "https://pku.ebjztzjm.cc",
+      "https://fdu.ebjztzjm.cc",
+      "https://nju.ebjztzjm.cc",
+      "https://zju.ebjztzjm.cc",
+      "https://xmu.ebjztzjm.cc",
+      "https://d2prlw64zv3q3a.cloudfront.net",
+      "https://fdu.gcnvuvpqf.cc",
+      "https://thu.gcnvuvpqf.cc",
+      "https://46a98.tzxlhplk.cc",
+      "https://huangguoai.io",
+      "https://huangguodrama.io",
+      "https://nju.spvozikpe.cc",
+      "https://huangguoai.com"
+    ],
+    "note": "公开JSON API；/api/videos/category/<cate>、/api/search?q=、/api/videos/<id>、POST episodes/<n>/playback streams.main/hevc；封面bnghgs加密图",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "code:huangguoai"
+  },
+  {
+    "id": "huangguo-legacy",
+    "name": "黄果旧版",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://hgghts.rlkfus.cn",
+      "https://4a6xf.com",
+      "https://d18ka9rqpfd3lo.cloudfront.net",
+      "https://dr6skssi3nxbk.cloudfront.net",
+      "https://d37n0wjehmw08f.cloudfront.net"
+    ],
+    "note": "旧版playlet私有API：访客token+参数AES+响应AES解密，协议密钥前端动态提取；仅unlockType=1免费集可播；本地搜索过滤",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY"
+    ],
+    "adapter": "code:huangguo-legacy"
+  },
+  {
+    "id": "xiangjiao",
+    "name": "香蕉短剧",
+    "type": "api",
+    "enabled": true,
+    "baseUrls": [
+      "https://lsj43.xyz",
+      "https://liaz.xyz",
+      "https://xjai7.com"
+    ],
+    "note": "xj8.ai为回家页(301中转)，内容镜像三线同站；Next.js+同源JSON API：/api/categories、/api/theater?cursor=、/api/rankings/hot、/api/search?q=、/api/dramas/<uuid>/episodes；游客会话POST /api/guest-sessions→POST /api/playback/sessions下发签名m3u8；free全集、金币/VIP仅第1集免费，其余锁定不绕；封面明文图",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY",
+      "RANKINGS"
+    ],
+    "adapter": "code:xiangjiao"
+  },
+  {
+    "id": "lissav",
+    "name": "LissAV",
+    "type": "html",
+    "enabled": true,
+    "baseUrls": [
+      "https://lissav.sbs",
+      "https://madou8.one",
+      "https://madou8.nl",
+      "https://lissav1.com",
+      "https://lissav.my",
+      "https://lissav.nl",
+      "https://lissav.one",
+      "https://lissav.com"
+    ],
+    "note": "阅读书源转写；日本区asian游客可看，国产区不接；/asian/zh-CN/videos/{new-releases|recent|hot/today|tag/<标签>|genre/<类型>}/page/<n>，卡片.streamit-video-card，封面spic2-110改spic2-47；详情var videoUid→/asian/zh-CN/api/video/stream?video_uid= playlist[].url+urlSign，播放头Accept: */*;sign={urlSign}，逐线路探测剔tip.ts；线路池出自发布页x99dh.github.io encodedData，域名全失效时回发布页取新线路",
+    "capabilities": [
+      "LIST",
+      "SEARCH",
+      "DETAIL",
+      "PLAY",
+      "RANKINGS"
+    ],
+    "adapter": "code:lissav"
+  }
+]

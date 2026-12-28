@@ -1,0 +1,48 @@
+# 悦影 Baseline Profile 种子规则（批次A）。
+#
+# 状态：手写种子，只圈冷启动/首页/详情/播放关键类，让 ProfileInstaller
+# 首启把这些类提前 AOT 编译，少走解释/JIT。类级规则（L...;）表示
+# 该类在启动期即加载；方法级 HSPL 表示 hot+startup+post-startup。
+#
+# 必须真机覆盖：本文件不是 Macrobenchmark 生成物，覆盖面与热度
+# 标记都是估计。正式生成路径（需真机 + benchmark 模块，本批不加
+# 模块大改）见 docs/PERF_BASELINE.md「Baseline Profile 生成」：
+# 用 androidx.benchmark Macrobenchmark 跑冷启动→首页→详情→起播
+# 关键路径生成 baseline-prof.txt 后整文件覆盖本种子，再对比
+# 冷启动基线确认收益。覆盖前不要手工往里堆类——profile 过大
+# 反而拖慢首启安装与编译。
+#
+# R8 注意：release 混淆时 AGP 按 mapping 自动改写本文件类名，
+# 无需手工同步混淆名；类改名/移动后须同步更新下面的描述符，
+# 否则该行静默失效（构建不报错）。
+
+# ---- 启动入口 ----
+Lcom/yueying/player/MainActivity;
+HSPLcom/yueying/player/MainActivity;-><init>()V
+HSPLcom/yueying/player/MainActivity;->onCreate(Landroid/os/Bundle;)V
+Lcom/yueying/player/MainActivityKt;
+Lcom/yueying/player/PipState;
+
+# ---- 首页首屏（冷启动落点）----
+Lcom/yueying/player/ui/HomeScreenKt;
+Lcom/yueying/player/ui/HomeBootstrapKt;
+Lcom/yueying/player/ui/HomeBootstrap;
+Lcom/yueying/player/ui/Screen;
+Lcom/yueying/player/ui/YueThemeKt;
+Lcom/yueying/player/ui/CoverLoader;
+Lcom/yueying/player/ui/Diagnostics;
+Lcom/yueying/player/ui/Perf;
+
+# ---- 源注册/内置源（启动期加载清单）----
+Lcom/yueying/player/data/source/SourceRegistry;
+Lcom/yueying/player/data/source/BuiltinSources;
+
+# ---- 详情/播放（首屏后最高频路径）----
+Lcom/yueying/player/ui/DetailScreenKt;
+Lcom/yueying/player/ui/PlayPageKt;
+Lcom/yueying/player/ui/PlayerScreenKt;
+Lcom/yueying/player/ui/SharedPlayer;
+Lcom/yueying/player/ui/ResolveOutcomeKt;
+
+# ---- 本地库（首页/详情读历史收藏）----
+Lcom/yueying/player/data/db/AppDatabase;

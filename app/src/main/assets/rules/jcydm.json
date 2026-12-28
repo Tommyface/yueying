@@ -1,0 +1,79 @@
+{
+  "id": "jcydm",
+  "name": "囧次元",
+  "enabled": true,
+  "base": "https://www.jcydm1.com",
+  "referer": "https://www.jcydm1.com/",
+  "list": {
+    "path": "/index.php/vod/type/id/21.html",
+    "card": ".module-poster-item",
+    "container": [
+      "div",
+      "li",
+      "article"
+    ],
+    "idRegex": "/vod/detail/id/(\\d+)\\.html",
+    "title": [
+      "attr:title",
+      ".module-poster-item-title",
+      "img@alt"
+    ],
+    "cover": [
+      "img@data-original",
+      "img@data-src",
+      "img@src"
+    ]
+  },
+  "search": {
+    "path": "/index.php/vod/search.html?wd={kw}",
+    "list": {
+      "card": ".module-card-item",
+      "container": [
+        "div"
+      ],
+      "idRegex": "/vod/detail/id/(\\d+)\\.html",
+      "title": [
+        "img@alt",
+        "attr:title",
+        ".module-item-title",
+        "text"
+      ],
+      "cover": [
+        "img@data-original",
+        "img@data-src",
+        "img@src"
+      ]
+    }
+  },
+  "detail": {
+    "path": "/index.php/vod/detail/id/{id}.html",
+    "title": [
+      "h1",
+      "title"
+    ],
+    "cover": [
+      "img@data-original",
+      "img@src"
+    ],
+    "desc": [
+      "meta[name=description]@content"
+    ],
+    "episodes": {
+      "selector": "a[href*=/vod/play/id/]",
+      "idRegex": "/vod/play/id/(\\d+)/sid/(\\d+)/nid/(\\d+)\\.html",
+      "label": [
+        "text"
+      ]
+    }
+  },
+  "play": {
+    "path": "/index.php/vod/play/id/{p1}/sid/{p2}/nid/{p3}.html",
+    "jsonFrom": "player_aaaa",
+    "urlFields": [
+      "url"
+    ],
+    "encryptField": "encrypt",
+    "decode": "auto",
+    "referer": true
+  }
+}

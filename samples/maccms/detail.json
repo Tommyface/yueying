@@ -1,0 +1,9 @@
+{
+  "vod_id": 123,
+  "vod_name": "示例剧甲",
+  "vod_pic": "https://cdn.example.invalid/123.jpg",
+  "vod_remarks": "更新至第8集",
+  "vod_content": "<p>示例简介。</p>",
+  "vod_play_from": "线路一$$$线路二",
+  "vod_play_url": "第1集$https://cdn.example.invalid/123/1.m3u8#第2集$https://cdn.example.invalid/123/2.m3u8$$$第1集$https://cdn2.example.invalid/123/1.m3u8"
+}

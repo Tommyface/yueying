@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 月影放映·前景层：影院金圆角播放三角 + 右上弯月（安全区中央 66dp 圆内） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 播放三角：圆角约 6dp，金色渐变左上至右下，视觉重心略右下 -->
+    <path android:pathData="M40,47Q40,40 47,43L65,53Q72,57 65,61L47,71Q40,74 40,67Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="40"
+                android:startY="40"
+                android:endX="72"
+                android:endY="74"
+                android:startColor="#F2C96B"
+                android:centerColor="#E8B34B"
+                android:endColor="#C98F2A" />
+        </aapt:attr>
+    </path>
+    <!-- 弯月：evenOdd 双圆挖切，悬于三角右上 -->
+    <path
+        android:fillColor="#F2C96B"
+        android:fillType="evenOdd"
+        android:pathData="M62,35a9,9 0,1 0,18 0a9,9 0,1 0,-18 0M67.5,32a7.5,7.5 0,1 0,15 0a7.5,7.5 0,1 0,-15 0" />
+</vector>

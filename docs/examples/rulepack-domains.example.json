@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "domains": {
+    "chunse": [
+      "https://new-api.example.invalid/app-api/v1"
+    ],
+    "heitao": [
+      "https://new-mirror.example.invalid"
+    ],
+    "huangdou": [
+      "https://mirror1.example.invalid",
+      "https://mirror2.example.invalid"
+    ]
+  },
+  "rules": {},
+  "sha256": "a1780871eb2573d317021db956bdfb4d4645994e358159756e0cb84e30b4a061"
+}

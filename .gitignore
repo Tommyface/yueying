@@ -1,0 +1,38 @@
+# 悦影 .gitignore（S 批 git 建仓）：构建产物与签名材料永不入仓
+
+# Gradle / IDE
+.gradle/
+.kotlin/
+.idea/
+*.iml
+local.properties
+captures/
+
+# 构建产物
+build/
+app/build/
+build-manual/
+selftest/build/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# 签名材料（正式签名见 docs/SIGNING_AND_NAS.md，keystore 只存本机/NAS 私密处）
+*.keystore
+*.jks
+*.p12
+*.pem
+keystore.properties
+signing.properties
+*.idsig
+
+# Python 工具
+__pycache__/
+*.pyc
+
+# 系统/编辑器杂项
+.DS_Store
+*.log
+*.swp

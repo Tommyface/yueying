@@ -1,0 +1,80 @@
+{
+  "id": "mxdm",
+  "name": "MX动漫",
+  "enabled": true,
+  "base": "https://www.880nnn.com",
+  "referer": "https://www.880nnn.com/",
+  "list": {
+    "path": "/",
+    "card": "a[href^=/detail/]",
+    "idRegex": "/detail/(\\d+)/",
+    "title": [
+      "attr:title",
+      "img@alt"
+    ],
+    "cover": [
+      "img@data-original",
+      "img@src"
+    ]
+  },
+  "categories": [
+    {
+      "id": "all",
+      "name": "首页推荐",
+      "path": "/"
+    },
+    {
+      "id": "guoman",
+      "name": "国产动漫",
+      "path": "/type/guoman/",
+      "pagedPath": "/type/guoman/{page}/"
+    },
+    {
+      "id": "riman",
+      "name": "日本动漫",
+      "path": "/type/riman/",
+      "pagedPath": "/type/riman/{page}/"
+    },
+    {
+      "id": "oman",
+      "name": "欧美动漫",
+      "path": "/type/oman/",
+      "pagedPath": "/type/oman/{page}/"
+    },
+    {
+      "id": "dmfilm",
+      "name": "动漫电影",
+      "path": "/type/dmfilm/",
+      "pagedPath": "/type/dmfilm/{page}/"
+    }
+  ],
+  "search": {
+    "path": "/search/?wd={kw}"
+  },
+  "detail": {
+    "path": "/detail/{id}/",
+    "title": [
+      "h1",
+      "title"
+    ],
+    "cover": [
+      "img@data-original",
+      "meta[property=og:image]@content"
+    ],
+    "desc": [
+      "meta[name=description]@content"
+    ],
+    "episodes": {
+      "selector": "a[href*=/play/]",
+      "idRegex": "/play/(\\d+)-(\\d+)-(\\d+)/",
+      "label": [
+        "text"
+      ]
+    }
+  },
+  "play": {
+    "path": "/play/{id}-{p2}-{p3}/",
+    "playRegex": "(https?://[^\"' ]+\\.m3u8[^\"' ]*)"
+  },
+  "note": "2026-12-26 实测：首页卡片 a[href^=/detail/]，详情 /detail/{id}/，播放页直含 m3u8。 分类 2026-12-27 实测：导航 /type/guoman|riman|oman|dmfilm/，guoman 第1/2页卡片与分页已验证。"
+}

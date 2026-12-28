@@ -1,0 +1,55 @@
+{
+  "id": "hanxiaoquan",
+  "name": "韩小圈",
+  "enabled": true,
+  "base": "https://www.jennyhow.com",
+  "referer": "https://www.jennyhow.com/",
+  "list": {
+    "path": "/hxq/1.html",
+    "pagedPath": "/hxq/1-{page}.html",
+    "card": ".module-item",
+    "container": [
+      "div",
+      "li",
+      "article"
+    ],
+    "idRegex": "/hanxiaoquan/(\\d+)\\.html",
+    "title": [
+      "attr:title",
+      ".video-name a",
+      "img@alt"
+    ],
+    "cover": [
+      "img@data-src",
+      "img@data-original",
+      "img@src"
+    ]
+  },
+  "detail": {
+    "path": "/hanxiaoquan/{id}.html",
+    "title": [
+      ".page-title",
+      "h1"
+    ],
+    "cover": [
+      "meta[property=og:image]@content",
+      "img@data-src"
+    ],
+    "desc": [
+      "meta[name=description]@content"
+    ],
+    "episodes": {
+      "selector": "a[href*=/play/]",
+      "idRegex": "/play/(\\d+)-(\\d+)-(\\d+)\\.html",
+      "label": [
+        "text"
+      ]
+    }
+  },
+  "play": {
+    "path": "/play/{p1}-{p2}-{p3}.html",
+    "playRegex": "(https?://[^\"']+\\.m3u8[^\"']*)",
+    "referer": true
+  },
+  "note": "search 需过站点 JS 验证（idc_search_browser + _idc_pass），JSON 源不支持，暂不提供搜索"
+}
