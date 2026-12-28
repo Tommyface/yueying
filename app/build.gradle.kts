@@ -18,8 +18,20 @@ val keystoreProps = Properties().apply {
         keystorePropsFile.inputStream().use { load(it) }
     }
 }
-val hasReleaseSigning = keystorePropsFile.exists()
-if (hasReleaseSigning) {
+// CI 签名：环境变量优先（GitHub Secrets 注入，密钥不入仓）；
+// 本地仍可用 keystore.properties。二者皆无则未签名不报错。
+val envStoreFile = System.getenv("KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+val envStorePassword = System.getenv("KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+val envKeyAlias = System.getenv("KEY_ALIAS")?.takeIf { it.isNotBlank() }
+val envKeyPassword = System.getenv("KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+val hasEnvSigning = listOf(envStoreFile, envStorePassword, envKeyAlias, envKeyPassword)
+    .all { it != null }
+val hasReleaseSigning = hasEnvSigning || keystorePropsFile.exists()
+if (hasEnvSigning) {
+    require(java.io.File(envStoreFile!!).exists()) {
+        "KEYSTORE_PATH 指向的文件不存在"
+    }
+} else if (keystorePropsFile.exists()) {
     val missing = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
         .filter { keystoreProps.getProperty(it).isNullOrBlank() }
     require(missing.isEmpty()) {
@@ -61,11 +73,18 @@ android {
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                storeFile = rootProject.file(
-                    keystoreProps.getProperty("storeFile").trim())
-                storePassword = keystoreProps.getProperty("storePassword")
-                keyAlias = keystoreProps.getProperty("keyAlias").trim()
-                keyPassword = keystoreProps.getProperty("keyPassword")
+                if (hasEnvSigning) {
+                    storeFile = java.io.File(envStoreFile!!)
+                    storePassword = envStorePassword
+                    keyAlias = envKeyAlias
+                    keyPassword = envKeyPassword
+                } else {
+                    storeFile = rootProject.file(
+                        keystoreProps.getProperty("storeFile").trim())
+                    storePassword = keystoreProps.getProperty("storePassword")
+                    keyAlias = keystoreProps.getProperty("keyAlias").trim()
+                    keyPassword = keystoreProps.getProperty("keyPassword")
+                }
             }
         }
     }
@@ -79,6 +98,7 @@ android {
             // 底包换 dex），本开关只影响 Gradle release 构建。
             isMinifyEnabled = true
             isShrinkResources = true
+            isDebuggable = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
