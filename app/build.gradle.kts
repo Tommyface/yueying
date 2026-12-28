@@ -1,3 +1,4 @@
+import java.io.File
 import java.util.Properties
 
 // 版本号单一来源（P0-3）：只改仓库根 version.properties，再跑
@@ -28,7 +29,7 @@ val hasEnvSigning = listOf(envStoreFile, envStorePassword, envKeyAlias, envKeyPa
     .all { it != null }
 val hasReleaseSigning = hasEnvSigning || keystorePropsFile.exists()
 if (hasEnvSigning) {
-    require(java.io.File(envStoreFile!!).exists()) {
+    require(File(envStoreFile!!).exists()) {
         "KEYSTORE_PATH 指向的文件不存在"
     }
 } else if (keystorePropsFile.exists()) {
@@ -74,7 +75,7 @@ android {
         if (hasReleaseSigning) {
             create("release") {
                 if (hasEnvSigning) {
-                    storeFile = java.io.File(envStoreFile!!)
+                    storeFile = File(envStoreFile!!)
                     storePassword = envStorePassword
                     keyAlias = envKeyAlias
                     keyPassword = envKeyPassword
