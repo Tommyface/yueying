@@ -90,7 +90,9 @@ internal fun HomeCatalogPage(
             "目录库",
             subtitle = if (st == null) "统计中…" else
                 "条目 ${st.itemCount} · 分类 ${st.categoryCount} · " +
-                    "源 ${st.sourceCount} · 上次同步 ${fmtTime(st.lastSyncAt)}" +
+                    "源 ${st.sourceCount} · 作品 ${st.workCount}" +
+                    "（多源 ${st.multiSourceWorkCount}）" +
+                    " · 上次同步 ${fmtTime(st.lastSyncAt)}" +
                     if (resumable > 0) " · $resumable 个分类可断点续跑" else "",
             detail = if (st == null) "…" else CacheAccounting.formatBytes(st.dbBytes),
             selected = true,

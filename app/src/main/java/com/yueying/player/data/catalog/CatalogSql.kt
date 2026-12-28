@@ -100,6 +100,33 @@ object CatalogSql {
             "ON category_members (sourceId, categoryId, position)",
         "CREATE INDEX IF NOT EXISTS idx_members_run " +
             "ON category_members (sourceId, categoryId, lastRunId)",
+        // works 派生分组（阶段3）：按模式作用域 adultScope 分表行，
+        // 成人/普通绝不跨模式合并；整表可重建，源行永不删改。
+        """
+        CREATE TABLE IF NOT EXISTS works (
+            workId TEXT NOT NULL,
+            adultScope INTEGER NOT NULL,
+            normKey TEXT NOT NULL,
+            title TEXT NOT NULL,
+            memberCount INTEGER NOT NULL,
+            sourceCount INTEGER NOT NULL,
+            updatedAt INTEGER NOT NULL,
+            PRIMARY KEY (adultScope, workId)
+        )
+        """.trimIndent(),
+        """
+        CREATE TABLE IF NOT EXISTS work_members (
+            adultScope INTEGER NOT NULL,
+            workId TEXT NOT NULL,
+            sourceId TEXT NOT NULL,
+            rawId TEXT NOT NULL,
+            PRIMARY KEY (adultScope, workId, sourceId, rawId)
+        )
+        """.trimIndent(),
+        "CREATE INDEX IF NOT EXISTS idx_work_members_ref " +
+            "ON work_members (adultScope, sourceId, rawId)",
+        "CREATE INDEX IF NOT EXISTS idx_works_norm " +
+            "ON works (adultScope, normKey)",
     )
 
     const val CREATE_FTS5 =
@@ -110,6 +137,8 @@ object CatalogSql {
             "title, subtitle, pinyin, tokenize=unicode61)"
 
     val DROP_TABLES: List<String> = listOf(
+        "DROP TABLE IF EXISTS work_members",
+        "DROP TABLE IF EXISTS works",
         "DROP TABLE IF EXISTS catalog_fts",
         "DROP TABLE IF EXISTS category_members",
         "DROP TABLE IF EXISTS categories",

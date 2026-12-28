@@ -162,6 +162,33 @@ interface CatalogStore {
      */
     fun clearDirty(sourceId: String, generation: Long): Boolean
 
+    /**
+     * works 派生分组重建（阶段3）：只扫当前模式可见源（隔离下沉
+     * SQL：可见集 + adultHint + dirty），分批读、shouldContinue
+     * 返回 false 时暂停且不写（旧派生表原样保留）；扫完后单事务
+     * 替换本模式作用域 works/work_members，另一模式不受影响。
+     * 同步完成后调用，不阻塞 UI（调用方 IO 线程）。
+     */
+    fun rebuildWorks(
+        adultMode: Boolean,
+        visibleSourceIds: Set<String>,
+        batchSize: Int = 5_000,
+        shouldContinue: () -> Boolean = { true },
+        onProgress: (scanned: Int) -> Unit = {},
+    ): WorksRebuildResult = WorksRebuildResult(0, 0, 0, 0, false)
+
+    /**
+     * 批量查条目所属 works 的全部成员（搜索/发现徽标与选源用）：
+     * key 为 "sourceId|rawId"，value 为同作品成员（含自身），
+     * 成员同样过可见集/adultHint/dirty SQL 过滤；无 works 数据
+     * （未重建）返回空 map，UI 行为与阶段3 前一致。
+     */
+    fun workGroupsFor(
+        refs: Collection<Pair<String, String>>,
+        adultMode: Boolean,
+        visibleSourceIds: Set<String>,
+    ): Map<String, List<CatalogItem>> = emptyMap()
+
     fun close()
 
     companion object {
@@ -225,6 +252,11 @@ class SqliteCatalogStore(context: Context) : CatalogStore {
     private fun db(): SQLiteDatabase {
         val database = helper.writableDatabase
         if (ftsMode < 0) {
+            // 旧库补建阶段3 works 表（CREATE IF NOT EXISTS 幂等，
+            // 不升 DB_VERSION 整库重建，派生表缺失只影响合并展示）
+            runCatching {
+                CatalogSql.CREATE_TABLES.forEach { database.execSQL(it) }
+            }
             // FTS 表缺失（如旧文件被外部清理）时补建并回填
             val mode = detectFts(database)
             if (mode == 0) {
@@ -611,6 +643,10 @@ class SqliteCatalogStore(context: Context) : CatalogStore {
         }
         for ((rowid, rawId) in victims) {
             db.execSQL(
+                "DELETE FROM work_members WHERE sourceId=? AND rawId=?",
+                arrayOf<Any?>(sourceId, rawId),
+            )
+            db.execSQL(
                 "DELETE FROM source_items WHERE sourceId=? AND rawId=?",
                 arrayOf<Any?>(sourceId, rawId),
             )
@@ -645,10 +681,11 @@ class SqliteCatalogStore(context: Context) : CatalogStore {
                 }
                 for (table in listOf(
                     "category_members", "categories", "sync_state",
-                    "source_state", "source_items",
+                    "source_state", "source_items", "work_members",
                 )) {
                     database.execSQL("DELETE FROM $table WHERE sourceId IN ($marks)", args)
                 }
+                deleteOrphanWorksLocked(database)
             }
             database.setTransactionSuccessful()
         } finally {
@@ -665,6 +702,7 @@ class SqliteCatalogStore(context: Context) : CatalogStore {
                 for (table in listOf(
                     "category_members", "categories", "sync_state",
                     "source_state", "source_items",
+                    "work_members", "works",
                 )) {
                     database.execSQL("DELETE FROM $table")
                 }
@@ -700,6 +738,10 @@ class SqliteCatalogStore(context: Context) : CatalogStore {
                 }
             }
             for ((rowid, sourceId, rawId) in victims) {
+                database.execSQL(
+                    "DELETE FROM work_members WHERE sourceId=? AND rawId=?",
+                    arrayOf<Any?>(sourceId, rawId),
+                )
                 database.execSQL(
                     "DELETE FROM category_members WHERE sourceId=? AND rawId=?",
                     arrayOf<Any?>(sourceId, rawId),
@@ -969,7 +1011,20 @@ class SqliteCatalogStore(context: Context) : CatalogStore {
                 ),
             )
         }
+        val scope = if (adultMode) 1 else 0
+        val workCount = runCatching {
+            queryLong(database,
+                "SELECT COUNT(*) FROM works WHERE adultScope=?",
+                listOf(scope.toString()))
+        }.getOrDefault(0L)
+        val multiWorkCount = runCatching {
+            queryLong(database,
+                "SELECT COUNT(*) FROM works WHERE adultScope=? AND sourceCount>1",
+                listOf(scope.toString()))
+        }.getOrDefault(0L)
         CatalogStats(
+            workCount = workCount,
+            multiSourceWorkCount = multiWorkCount,
             itemCount = items,
             memberCount = members,
             sourceCount = sources,
@@ -980,6 +1035,184 @@ class SqliteCatalogStore(context: Context) : CatalogStore {
             lastSyncAt = lastSync,
             lastCompleteAt = lastComplete,
         )
+    }
+
+
+    // ---------- works 派生分组（阶段3） ----------
+
+    override fun rebuildWorks(
+        adultMode: Boolean,
+        visibleSourceIds: Set<String>,
+        batchSize: Int,
+        shouldContinue: () -> Boolean,
+        onProgress: (scanned: Int) -> Unit,
+    ): WorksRebuildResult {
+        val ids = visibleSourceIds.filter { it.isNotBlank() }
+        if (ids.isEmpty()) return WorksRebuildResult(0, 0, 0, 0, false)
+        val scope = if (adultMode) 1 else 0
+        val batch = batchSize.coerceIn(100, 20_000)
+        // 分批扫描（锁外读、批间查暂停）：只取合并所需列，
+        // 隔离下沉 SQL（可见集 + adultHint + dirty），LIMIT 后置于过滤
+        val collected = mutableListOf<CatalogItem>()
+        var offset = 0
+        while (true) {
+            if (!shouldContinue()) {
+                return WorksRebuildResult(0, 0, 0, collected.size, false)
+            }
+            val rows = synchronized(lock) {
+                val database = db()
+                val out = mutableListOf<CatalogItem>()
+                for (chunk in ids.chunked(CHUNK)) {
+                    val marks = CatalogSql.placeholders(chunk.size)
+                    val q = CatalogSql.BuiltQuery(
+                        sql = "SELECT ${CatalogSql.ITEM_COLUMNS} FROM source_items i " +
+                            "WHERE i.sourceId IN ($marks) AND " +
+                            "${CatalogSql.adultHintClause(adultMode)} AND " +
+                            "${CatalogSql.NOT_DIRTY_CLAUSE} " +
+                            "ORDER BY i.rowid ASC LIMIT ? OFFSET ?",
+                        args = chunk + listOf(batch, offset),
+                    )
+                    out += queryItemsLocked(q)
+                }
+                out
+            }
+            if (rows.isEmpty()) break
+            collected += rows
+            onProgress(collected.size)
+            if (rows.size < batch * ids.chunked(CHUNK).size) break
+            offset += batch
+        }
+        if (!shouldContinue()) {
+            return WorksRebuildResult(0, 0, 0, collected.size, false)
+        }
+        val groups = Works.group(collected)
+        val now = System.currentTimeMillis()
+        synchronized(lock) {
+            val database = db()
+            database.beginTransaction()
+            try {
+                database.execSQL(
+                    "DELETE FROM work_members WHERE adultScope=?",
+                    arrayOf<Any?>(scope))
+                database.execSQL(
+                    "DELETE FROM works WHERE adultScope=?",
+                    arrayOf<Any?>(scope))
+                val insertWork = database.compileStatement(
+                    "INSERT OR REPLACE INTO works(workId,adultScope,normKey," +
+                        "title,memberCount,sourceCount,updatedAt) " +
+                        "VALUES (?,?,?,?,?,?,?)")
+                val insertMember = database.compileStatement(
+                    "INSERT OR IGNORE INTO work_members" +
+                        "(adultScope,workId,sourceId,rawId) VALUES (?,?,?,?)")
+                for (g in groups) {
+                    insertWork.bindString(1, g.workId)
+                    insertWork.bindLong(2, scope.toLong())
+                    insertWork.bindString(3, g.normKey)
+                    insertWork.bindString(4, g.title)
+                    insertWork.bindLong(5, g.members.size.toLong())
+                    insertWork.bindLong(6, g.sourceCount.toLong())
+                    insertWork.bindLong(7, now)
+                    insertWork.executeInsert(); insertWork.clearBindings()
+                    for (m in g.members) {
+                        insertMember.bindLong(1, scope.toLong())
+                        insertMember.bindString(2, g.workId)
+                        insertMember.bindString(3, m.sourceId)
+                        insertMember.bindString(4, m.rawId)
+                        insertMember.executeInsert()
+                        insertMember.clearBindings()
+                    }
+                }
+                database.setTransactionSuccessful()
+            } finally {
+                database.endTransaction()
+            }
+        }
+        return WorksRebuildResult(
+            works = groups.size,
+            members = groups.sumOf { it.members.size },
+            multiSourceWorks = groups.count { it.multiSource },
+            scanned = collected.size,
+            completed = true,
+        )
+    }
+
+    override fun workGroupsFor(
+        refs: Collection<Pair<String, String>>,
+        adultMode: Boolean,
+        visibleSourceIds: Set<String>,
+    ): Map<String, List<CatalogItem>> = synchronized(lock) {
+        val ids = visibleSourceIds.filter { it.isNotBlank() }
+        val wanted = refs.filter { it.first in ids && it.second.isNotBlank() }
+            .distinct()
+        if (wanted.isEmpty() || ids.isEmpty()) {
+            return@synchronized emptyMap()
+        }
+        val scope = if (adultMode) 1 else 0
+        val database = db()
+        // 先查 refs 所属 workId（作用域内），再查这些 works 的全部成员；
+        // 成员行同样过可见集/adultHint/dirty，绝不跨模式泄漏源名
+        val workIdByRef = mutableMapOf<String, String>()
+        for (chunk in wanted.chunked(200)) {
+            val cond = chunk.joinToString(" OR ") {
+                "(sourceId=? AND rawId=?)" }
+            val args = mutableListOf<String>(scope.toString())
+            chunk.forEach { args += it.first; args += it.second }
+            runCatching {
+                database.rawQuery(
+                    "SELECT sourceId,rawId,workId FROM work_members " +
+                        "WHERE adultScope=? AND ($cond)",
+                    args.toTypedArray(),
+                ).use { c ->
+                    while (c.moveToNext()) {
+                        workIdByRef[c.getString(0) + "|" + c.getString(1)] =
+                            c.getString(2)
+                    }
+                }
+            }
+        }
+        if (workIdByRef.isEmpty()) return@synchronized emptyMap()
+        val membersByWork = mutableMapOf<String, MutableList<CatalogItem>>()
+        for (workChunk in workIdByRef.values.distinct().chunked(200)) {
+            val marks = CatalogSql.placeholders(workChunk.size)
+            for (idChunk in ids.chunked(CHUNK)) {
+                val idMarks = CatalogSql.placeholders(idChunk.size)
+                val q = CatalogSql.BuiltQuery(
+                    sql = "SELECT wm.workId,${CatalogSql.ITEM_COLUMNS} " +
+                        "FROM work_members wm JOIN source_items i " +
+                        "ON i.sourceId=wm.sourceId AND i.rawId=wm.rawId " +
+                        "WHERE wm.adultScope=? AND wm.workId IN ($marks) " +
+                        "AND i.sourceId IN ($idMarks) AND " +
+                        "${CatalogSql.adultHintClause(adultMode)} AND " +
+                        "${CatalogSql.NOT_DIRTY_CLAUSE}",
+                    args = listOf<Any?>(scope) + workChunk + idChunk,
+                )
+                runCatching {
+                    database.rawQuery(
+                        q.sql, q.args.map { it?.toString() }.toTypedArray(),
+                    ).use { c ->
+                        while (c.moveToNext()) {
+                            membersByWork.getOrPut(c.getString(0)) {
+                                mutableListOf()
+                            } += readItem(c, 1)
+                        }
+                    }
+                }
+            }
+        }
+        workIdByRef.mapValues { (_, workId) ->
+            (membersByWork[workId] ?: emptyList())
+                .distinctBy { it.sourceId + "|" + it.rawId }
+        }.filterValues { it.isNotEmpty() }
+    }
+
+    /** 删无成员的 works 行（删源/清扫后收尾，派生层自愈）。 */
+    private fun deleteOrphanWorksLocked(db: SQLiteDatabase) {
+        runCatching {
+            db.execSQL(
+                "DELETE FROM works WHERE NOT EXISTS (SELECT 1 FROM " +
+                    "work_members wm WHERE wm.adultScope=works.adultScope " +
+                    "AND wm.workId=works.workId)")
+        }
     }
 
     override fun close() {

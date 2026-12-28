@@ -166,7 +166,7 @@ internal fun CoverBadge(text: String, modifier: Modifier = Modifier) {
  */
 @Composable
 internal fun PosterCard(item: Item, referer: String, articleBadge: Boolean = false,
-    compact: Boolean = false,
+    compact: Boolean = false, sourceCount: Int = 1,
     modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(modifier.clickable { onClick() }) {
         Box {
@@ -176,6 +176,9 @@ internal fun PosterCard(item: Item, referer: String, articleBadge: Boolean = fal
                 tier = CoverTier.POSTER)
             if (articleBadge) CoverBadge("图文",
                 Modifier.align(Alignment.TopStart).padding(8.dp))
+            // works 多源徽标（阶段3）：同作品在本地库有多个源
+            if (sourceCount > 1) CoverBadge("${sourceCount}源",
+                Modifier.align(Alignment.TopEnd).padding(8.dp))
         }
         // compact（设计稿 14 屏分组横滑卡）：标题单行、无副标题，卡宽 86dp
         Box(Modifier.height(8.dp))

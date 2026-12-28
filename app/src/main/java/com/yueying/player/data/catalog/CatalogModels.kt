@@ -98,11 +98,11 @@ data class CatalogItem(
             type = item.type,
             subtitle = item.subtitle,
             updatedAt = item.updatedAt,
-            year = year,
-            area = area,
+            year = year ?: item.year,
+            area = area ?: item.area,
             categoryName = categoryName,
-            epCount = epCount,
-            remarks = remarks,
+            epCount = epCount ?: item.epCount,
+            remarks = remarks ?: item.remarks,
             adultHint = adultHint,
         )
     }
@@ -176,6 +176,9 @@ data class CatalogStats(
     val ftsMode: String,
     val lastSyncAt: Long,
     val lastCompleteAt: Long,
+    /** 当前模式 works 分组数（阶段3，未重建为 0）。 */
+    val workCount: Long = 0,
+    val multiSourceWorkCount: Long = 0,
 )
 
 /** 条目内容哈希与页哈希（变更判定/锚点停扫/排序漂移兜底）。 */

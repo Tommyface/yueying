@@ -1102,6 +1102,34 @@ private fun CrossSourcePanel(visibleAdapters: List<SourceAdapter>,
     var showChallenge by remember(item.ref) { mutableStateOf(false) }
     var gen by remember(item.ref) { mutableStateOf(0) }
     var job by remember(item.ref) { mutableStateOf<Job?>(null) }
+    // works 同作品其他源（阶段3）：本地库即时给出，不发网络请求；
+    // 成员过可见集 SQL 过滤，绝不跨模式
+    var workMembers by remember(item.ref) {
+        mutableStateOf<List<Pair<SourceAdapter, Item>>>(emptyList()) }
+    LaunchedEffect(item.ref) {
+        val members = runCatchingCancellable {
+            withContext(Dispatchers.IO) {
+                com.yueying.player.data.catalog.CatalogStore
+                    .open(context).workGroupsFor(
+                        listOf(item.ref.sourceId to item.ref.rawId),
+                        adultMode,
+                        visibleAdapters.map { it.manifest.id }.toSet())
+                    .values.firstOrNull().orEmpty()
+            }
+        }.getOrDefault(emptyList())
+        val health = Diagnostics.healthSnapshot()
+        val nowMs = System.currentTimeMillis()
+        workMembers = members
+            .filter { it.sourceId != item.ref.sourceId ||
+                it.rawId != item.ref.rawId }
+            .sortedByDescending {
+                health[it.sourceId]?.score(nowMs) ?: 70 }
+            .mapNotNull { m ->
+                visibleAdapters.firstOrNull {
+                    it.manifest.id == m.sourceId }
+                    ?.let { it to m.toItem() }
+            }
+    }
     fun runCrossSearch(auto: Boolean) {
         if (searching) return
         searching = true; found = emptyList(); searchDone = 0
@@ -1137,6 +1165,24 @@ private fun CrossSourcePanel(visibleAdapters: List<SourceAdapter>,
     LaunchedEffect(item.ref) { if (autoRecover) runCrossSearch(auto = true) }
     Column(Modifier.fillMaxWidth().padding(top = 10.dp)
         .glassSurface(RoundedCornerShape(20.dp)).padding(14.dp)) {
+        if (workMembers.isNotEmpty()) {
+            Text("同作品其他源（本地库 · ${workMembers.size + 1} 源）",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            workMembers.forEach { (a, member) ->
+                Text("${a.manifest.name} · ${member.title}" +
+                    (member.subtitle?.let { " · $it" } ?: ""),
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        scope.launch {
+                            confirmCrossSourceSwitch(context, adultMode,
+                                item, a, member)
+                            Perf.markSourceSwitch(a.manifest.name)
+                            onSwitch(a, member)
+                        }
+                    }.padding(vertical = 10.dp),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Button(enabled = !searching,
                 onClick = { runCrossSearch(auto = false) }) {

@@ -121,6 +121,15 @@ class MacCmsAdapter(
         title = o.str("vod_name")?.trim() ?: "",
         coverUrl = o.str("vod_pic"),
         subtitle = o.str("vod_remarks") ?: o.str("vod_year"),
+        // 扩字段接回（批次D works 佐证）：年份/地区/备注原样带，
+        // 集数从备注抽（全80集/更新至第40集），抽不到恒 null
+        year = o.str("vod_year")?.let {
+            Regex("""(19|20)\d{2}""").find(it)?.value?.toIntOrNull()
+        },
+        area = o.str("vod_area"),
+        epCount = com.yueying.player.data.catalog.Works
+            .epCountOf(o.str("vod_remarks")),
+        remarks = o.str("vod_remarks"),
     )
 
     internal fun parseDetail(o: JsonObject): Detail {

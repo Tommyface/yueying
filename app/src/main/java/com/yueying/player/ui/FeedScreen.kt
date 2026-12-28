@@ -135,6 +135,8 @@ internal data class FeedEntry(
     val adapter: SourceAdapter,
     val item: Item,
     val adultHint: Boolean? = null,
+    /** works 多源数（阶段3，本地库无数据为 1）。 */
+    val sourceCount: Int = 1,
 ) {
     val key: String get() = item.ref.sourceId + "|" + item.ref.rawId
 }
@@ -319,7 +321,17 @@ internal fun FeedScreen(
                     it.adultHint, adultMode) }
                 .map { FeedEntry(adapter, it.toItem(), it.adultHint) }
         }
-        FeedPolicy.interleave(perSource)
+        val flat = FeedPolicy.interleave(perSource)
+        // works 多源徽标（阶段3）：批量查成员数，无数据恒 1
+        val counts = runCatching {
+            store.workGroupsFor(
+                flat.map { it.item.ref.sourceId to it.item.ref.rawId },
+                adultMode, visibleIds)
+                .mapValues { (_, m) ->
+                    m.map { it.sourceId }.distinct().size }
+        }.getOrDefault(emptyMap())
+        if (counts.isEmpty()) flat else flat.map {
+            it.copy(sourceCount = counts[it.key] ?: 1) }
     }
 
     suspend fun networkBatch(): List<FeedEntry> {
@@ -354,7 +366,16 @@ internal fun FeedScreen(
     }
 
     fun appendEntries(incoming: List<FeedEntry>): Int {
-        val merged = FeedPolicy.mergeDedup(entries, incoming) { it.key }
+        // 按作品去重（阶段3）：同剧多源只刷一条，归一键保季/年份；
+        // 空键（泛名）退回条目键不误并
+        val merged = FeedPolicy.mergeDedup(entries, incoming) { e ->
+            val norm = com.yueying.player.data.catalog.Works
+                .normKey(e.item.title, e.item.type)
+            if (norm.isEmpty()) e.key
+            else norm + "|" + (e.item.year
+                ?: com.yueying.player.data.catalog.Works
+                    .yearOf(e.item.title) ?: "")
+        }
         val added = merged.size - entries.size
         if (added > 0) entries = merged
         return added
@@ -1299,7 +1320,10 @@ internal fun FeedPage(
             Column(Modifier.align(Alignment.BottomStart)
                 .fillMaxWidth().navigationBarsPadding()
                 .padding(start = 16.dp, end = 84.dp, bottom = 14.dp)) {
-                Text(entry.item.title, color = Color.White,
+                Text(entry.item.title +
+                    if (entry.sourceCount > 1)
+                        "  ·  ${entry.sourceCount}源" else "",
+                    color = Color.White,
                     fontSize = 17.sp, fontWeight = FontWeight.Bold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val epLabel = ready?.episode?.name?.let { name ->

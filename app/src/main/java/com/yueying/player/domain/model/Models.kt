@@ -49,6 +49,12 @@ data class Item(
     val type: ContentType = ContentType.VIDEO,
     val subtitle: String? = null,
     val updatedAt: Long? = null,
+    // 目录库扩字段（批次D）：适配器能供则供，works 合并佐证用；
+    // 旧构造点默认 null 不受影响，不进 UI 展示契约。
+    val year: Int? = null,
+    val area: String? = null,
+    val epCount: Int? = null,
+    val remarks: String? = null,
 )
 
 data class Category(val id: String, val name: String)

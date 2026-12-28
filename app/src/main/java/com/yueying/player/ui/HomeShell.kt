@@ -601,6 +601,7 @@ internal fun ColumnScope.HomeMainContent(
     bookshelfScroll: ScrollState,
     bookshelfTickState: MutableState<Int>,
     discoverGridStates: MutableMap<String, LazyGridState>,
+    workCountsState: MutableState<Map<String, Int>>,
     isAdultId: (String) -> Boolean,
     isAdultFavorite: (Favorite) -> Boolean,
     onOpen: (SourceAdapter, Item) -> Unit,
@@ -700,6 +701,7 @@ internal fun ColumnScope.HomeMainContent(
             drawerClosedAtState = drawerClosedAtState,
             loadErrorMoreState = loadErrorMoreState,
             discoverGridStates = discoverGridStates,
+            workCountsState = workCountsState,
             onOpen = onOpen,
             loadFn = loadFn,
         )

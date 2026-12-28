@@ -431,6 +431,7 @@ internal fun ColumnScope.HomeDiscoverList(
     drawerClosedAtState: MutableState<Long>,
     loadErrorMoreState: MutableState<Boolean>,
     discoverGridStates: MutableMap<String, LazyGridState>,
+    workCountsState: MutableState<Map<String, Int>>,
     onOpen: (SourceAdapter, Item) -> Unit,
     loadFn: (Boolean, Boolean) -> Unit,
 ) {
@@ -485,7 +486,9 @@ internal fun ColumnScope.HomeDiscoverList(
             PosterCard(item,
                 adapter?.manifest?.baseUrls?.firstOrNull() ?: "",
                 articleBadge = adapter != null &&
-                    Capability.ARTICLE in adapter!!.manifest.capabilities) {
+                    Capability.ARTICLE in adapter!!.manifest.capabilities,
+                sourceCount = workCountsState.value[
+                    item.ref.sourceId + "|" + item.ref.rawId] ?: 1) {
                 if (System.currentTimeMillis() - drawerClosedAt > 300)
                     adapter?.let { onOpen(it, item) }
             }

@@ -583,6 +583,14 @@ internal fun HomeScreen(
     val localLibSearchingState = remember { mutableStateOf(false) }
     var localLibSearching by localLibSearchingState
     var localLibGen by remember { mutableStateOf(0) }
+    // works 聚合（阶段3）：本地搜索命中 -> 同作品成员（选源/徽标）；
+    // 发现列表 ref -> 多源数（徽标）。无 works 数据恒空，行为不变
+    val localLibWorksState = remember {
+        mutableStateOf<Map<String, List<Item>>>(emptyMap()) }
+    var localLibWorks by localLibWorksState
+    val workCountsState = remember {
+        mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var workCounts by workCountsState
     fun runLocalLibSearch() {
         val kw = keyword.trim()
         if (kw.isBlank()) return
@@ -593,7 +601,7 @@ internal fun HomeScreen(
         scope.launch {
             // 索引/FTS/DB 异常降级为空结果，绝不打崩（旧逻辑未捕获）
             val visibleIds = visibleFor(mode).map { it.manifest.id }.toSet()
-            val hits = runCatchingCancellable {
+            val hitsAndWorks = runCatchingCancellable {
                 withContext(Dispatchers.IO) {
                     LocalSearchStore.ensureIndexed(context)
                     val indexHits = LocalSearchStore.search(context, kw)
@@ -612,17 +620,44 @@ internal fun HomeScreen(
                     val seen = catalogHits.map {
                         it.item.ref.sourceId + "|" + it.item.ref.rawId
                     }.toSet()
-                    catalogHits + indexHits.filter {
+                    val merged = catalogHits + indexHits.filter {
                         (it.item.ref.sourceId + "|" + it.item.ref.rawId) !in seen
                     }
+                    // works 成员（阶段3）：成员过可见集 SQL 过滤，
+                    // 按健康分+集数完整度排序，首个为默认最优源
+                    val health = Diagnostics.healthSnapshot()
+                    val nowMs = System.currentTimeMillis()
+                    val works = runCatching {
+                        CatalogStore.open(context).workGroupsFor(
+                            merged.map {
+                                it.item.ref.sourceId to it.item.ref.rawId },
+                            mode, visibleIds)
+                            .mapValues { (_, members) ->
+                                members.sortedWith(
+                                    compareByDescending<
+                                        com.yueying.player.data.catalog
+                                            .CatalogItem> {
+                                        health[it.sourceId]?.score(nowMs)
+                                            ?: 70 }
+                                        .thenByDescending {
+                                            com.yueying.player.data.catalog
+                                                .Works.effectiveEpCount(it)
+                                                ?: 0 })
+                                    .map { it.toItem() }
+                            }
+                    }.getOrDefault(emptyMap())
+                    merged to works
                 }
-            }.getOrDefault(emptyList())
+            }.getOrDefault(emptyList<LocalSearchStore.Hit>() to
+                emptyMap<String, List<Item>>())
+            val (hits, works) = hitsAndWorks
             if (gen != localLibGen || mode != adultMode) {
                 if (gen == localLibGen) localLibSearching = false
                 return@launch
             }
             // 模式隔离 fail-closed：只留当前模式可见源的条目，
             // 已删/未知源不展示（isAdultId 未知按成人处理）
+            localLibWorks = works
             localLibHits = hits.filter { hit ->
                 val sid = hit.item.ref.sourceId
                 visibleAdapters.any { it.manifest.id == sid } &&
@@ -933,7 +968,7 @@ internal fun HomeScreen(
         globalJob?.cancel(); globalSearching = false
         globalGroups = emptyList(); globalDone = 0; globalTotal = 0; globalKeyword = null
         localSearchKeyword = null
-        localLibGen++; localLibHits = emptyList()
+        localLibGen++; localLibHits = emptyList(); localLibWorks = emptyMap()
         localLibKeyword = null; localLibSearching = false
         load()
     }
@@ -996,6 +1031,26 @@ internal fun HomeScreen(
                     "失败/被拦 ${report.failedSources} 源，新增 " +
                     "${report.inserted} 条，变更 ${report.changed} 条"
                 catalogTick++
+                // 阶段3：同步后增量重建 works（分批扫描、切模式即停，
+                // 不阻塞 UI；失败只丢合并展示，源行不受影响）
+                scope.launch(Dispatchers.IO) {
+                    val result = runCatching {
+                        CatalogStore.open(context).rebuildWorks(
+                            mode,
+                            targets.map { it.manifest.id }.toSet(),
+                            shouldContinue = { adultMode == mode },
+                        )
+                    }.getOrNull()
+                    if (result?.completed == true && adultMode == mode) {
+                        scope.launch {
+                            if (adultMode == mode) {
+                                catalogMsg = (catalogMsg ?: "") +
+                                    "；同剧合并 ${result.multiSourceWorks} 组多源"
+                                catalogTick++
+                            }
+                        }
+                    }
+                }
                 // 阶段2 详情预同步：当前模式收藏/最近详情落快照
                 // （有界 20 条、逐个串行，锁定/失败跳过不绕）
                 val presync = (favorites.filter {
@@ -1068,6 +1123,7 @@ internal fun HomeScreen(
         globalGroups = emptyList(); globalDone = 0; globalTotal = 0; globalSearching = false
         globalKeyword = null; localSearchKeyword = null
         localLibMode = false; localLibGen++; localLibHits = emptyList()
+        localLibWorks = emptyMap(); workCounts = emptyMap()
         localLibKeyword = null; localLibSearching = false
         loadGen++; loadJob?.cancel() // 作废并取消在途 load，迟到结果不回填
         items = emptyList(); error = null; page = 1; hasMore = false
@@ -1173,6 +1229,23 @@ internal fun HomeScreen(
         }
     }
     LaunchedEffect(category) { if (category != null) load() }
+    // 发现多源徽标（阶段3）：列表变化后 IO 查 works 成员数，
+    // 只查当前页条目；无 works 数据恒空不显示徽标
+    LaunchedEffect(items, adultMode) {
+        val mode = adultMode
+        val refs = items.map { it.ref.sourceId to it.ref.rawId }
+        if (refs.isEmpty()) { workCounts = emptyMap(); return@LaunchedEffect }
+        val counts = runCatchingCancellable {
+            withContext(Dispatchers.IO) {
+                CatalogStore.open(context).workGroupsFor(
+                    refs, mode,
+                    visibleFor(mode).map { it.manifest.id }.toSet())
+                    .mapValues { (_, members) ->
+                        members.map { it.sourceId }.distinct().size }
+            }
+        }.getOrDefault(emptyMap())
+        if (adultMode == mode) workCounts = counts
+    }
     // 规则包更新/回滚重建适配器后，选中源切到同 id 新实例（触发重新加载）
     LaunchedEffect(adapters) {
         // 注册表 manifest 快照同步入 Room sources 表（P1-7，IO 不堵首帧；
@@ -1486,6 +1559,7 @@ internal fun HomeScreen(
             bookshelfScroll = bookshelfScroll,
             bookshelfTickState = bookshelfTickState,
             discoverGridStates = discoverGridStates,
+            workCountsState = workCountsState,
             isAdultId = { isAdultId(it) },
             isAdultFavorite = { isAdultFavorite(it) },
             onOpen = { a, item -> onOpen(a, item) },
@@ -1603,6 +1677,7 @@ internal fun HomeScreen(
         localLibModeState = localLibModeState,
         localLibKeywordState = localLibKeywordState,
         localLibHitsState = localLibHitsState,
+        localLibWorksState = localLibWorksState,
         localLibSearchingState = localLibSearchingState,
         localSearchKeywordState = localSearchKeywordState,
         searchHistoryState = searchHistoryState,

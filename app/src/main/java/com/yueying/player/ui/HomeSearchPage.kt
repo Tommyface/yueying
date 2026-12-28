@@ -82,6 +82,7 @@ internal fun searchPage(
     localLibModeState: MutableState<Boolean>,
     localLibKeywordState: MutableState<String?>,
     localLibHitsState: MutableState<List<LocalSearchStore.Hit>>,
+    localLibWorksState: MutableState<Map<String, List<Item>>>,
     localLibSearchingState: MutableState<Boolean>,
     localSearchKeywordState: MutableState<String?>,
     searchHistoryState: MutableState<List<String>>,
@@ -112,6 +113,9 @@ internal fun searchPage(
     var localLibMode by localLibModeState
     var localLibKeyword by localLibKeywordState
     var localLibHits by localLibHitsState
+    val localLibWorks by localLibWorksState
+    // works 选源弹窗（阶段3）：多源作品点开先选源
+    var workPicker by remember { mutableStateOf<List<Item>?>(null) }
     var localLibSearching by localLibSearchingState
     var localSearchKeyword by localSearchKeywordState
     var searchHistory by searchHistoryState
@@ -264,6 +268,27 @@ internal fun searchPage(
                                     .onSurfaceVariant,
                                 modifier = Modifier.padding(
                                     top = 14.dp, start = 2.dp))
+                            // works 聚合（阶段3）：同作品多源命中只出一卡，
+                            // 代表条目取最优源成员，点开选源；无 works
+                            // 数据时每命中一卡，行为与阶段3 前一致
+                            val aggregated = remember(
+                                localLibHits, localLibWorks) {
+                                val seenWorks = mutableSetOf<String>()
+                                localLibHits.mapNotNull { hit ->
+                                    val refKey = hit.item.ref.sourceId +
+                                        "|" + hit.item.ref.rawId
+                                    val members = localLibWorks[refKey]
+                                        .orEmpty()
+                                    val workKey = if (members.size > 1)
+                                        members.map {
+                                            it.ref.sourceId + "|" +
+                                                it.ref.rawId }
+                                            .sorted().joinToString(",")
+                                        else refKey
+                                    if (!seenWorks.add(workKey)) null
+                                    else hit to members
+                                }
+                            }
                             LazyVerticalGrid(
                                 columns = GridCells.Adaptive(104.dp) /* 大屏增列，手机仍 3 列（批次B） */,
                                 contentPadding = PaddingValues(
@@ -276,26 +301,40 @@ internal fun searchPage(
                                     if (keyword.trim() == localLibKeyword)
                                         1f else 0.45f),
                             ) {
-                                items(localLibHits, key = {
-                                    it.item.ref.sourceId + "|" +
-                                        it.item.ref.rawId }) { hit ->
+                                items(aggregated, key = {
+                                    it.first.item.ref.sourceId + "|" +
+                                        it.first.item.ref.rawId }) {
+                                        (hit, members) ->
+                                    val sourceCount = members
+                                        .map { it.ref.sourceId }
+                                        .distinct().size
+                                    val best = members.firstOrNull {
+                                        m -> visibleAdapters.any {
+                                            it.manifest.id ==
+                                                m.ref.sourceId } }
+                                    val display = best ?: hit.item
                                     val a = visibleAdapters.firstOrNull {
                                         it.manifest.id ==
-                                            hit.item.ref.sourceId }
+                                            display.ref.sourceId }
                                     val marks = buildString {
                                         append(a?.manifest?.name
-                                            ?: hit.item.ref.sourceId)
+                                            ?: display.ref.sourceId)
+                                        if (sourceCount > 1)
+                                            append(" · ${sourceCount}源可选")
                                         if (hit.fromFavorite) append(" · 收藏")
                                         if (hit.fromHistory) append(" · 历史")
                                     }
                                     PosterCard(
-                                        hit.item.copy(subtitle = marks),
+                                        display.copy(subtitle = marks),
                                         a?.manifest?.baseUrls
                                             ?.firstOrNull() ?: "",
                                         articleBadge = a != null &&
                                             Capability.ARTICLE in
-                                                a.manifest.capabilities) {
-                                        a?.let { onOpen(it, hit.item) }
+                                                a.manifest.capabilities,
+                                        sourceCount = sourceCount) {
+                                        if (sourceCount > 1)
+                                            workPicker = members
+                                        else a?.let { onOpen(it, display) }
                                     }
                                 }
                             }
@@ -442,4 +481,48 @@ internal fun searchPage(
             }
         }
     }
+    workPicker?.let { members ->
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { workPicker = null }) {
+            Surface(shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth()
+                    .glassSurface(RoundedCornerShape(20.dp))) {
+                Column(Modifier.padding(18.dp)) {
+                    Text("选择源（默认最优在前）",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = androidx.compose.ui.text.font
+                            .FontWeight.Bold)
+                    members.forEach { member ->
+                        val a = visibleAdapters.firstOrNull {
+                            it.manifest.id == member.ref.sourceId }
+                        if (a != null) {
+                            Column(Modifier.fillMaxWidth().clickable {
+                                workPicker = null
+                                onOpen(a, member)
+                            }.padding(vertical = 10.dp)) {
+                                Text(a.manifest.name,
+                                    style = MaterialTheme.typography
+                                        .bodyLarge)
+                                Text(member.title +
+                                    (member.subtitle?.let { " · $it" }
+                                        ?: ""),
+                                    style = MaterialTheme.typography
+                                        .bodySmall,
+                                    color = MaterialTheme.colorScheme
+                                        .onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { workPicker = null },
+                        modifier = Modifier.padding(top = 6.dp)) {
+                        Text("取消")
+                    }
+                }
+            }
+        }
+    }
+
 }
