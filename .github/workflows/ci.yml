@@ -18,12 +18,12 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.13"
+          gradle-version: "9.5.0"
       - uses: android-actions/setup-android@v3
         with:
           packages: ''
       - name: 安装 Android SDK 平台与构建工具
-        run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+        run: sdkmanager "platforms;android-37.1" "build-tools;36.0.0"
       - name: 单测 + Lint + assembleDebug + assembleRelease(R8)
         run: |
           set -o pipefail
