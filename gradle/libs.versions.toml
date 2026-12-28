@@ -25,7 +25,11 @@
 # python3 tools/gen_deps_allowlist.py 重生成 deps-allowlist.txt
 # 并审查 diff，手动离线流水线才能继续出包（详见批次B报告）。
 agp = "9.3.3"
-kotlin = "2.3.21"
+# Kotlin 2.5.0（CI #26 修复）：Coil 3.7 以 Kotlin 2.5 编译并传递
+# kotlin-stdlib 2.5.0，2.3.21 编译器读不了 2.5 metadata（只向前
+# 兼容一版）。Compose 编译器插件同版 2.5.0 会把 AGP9 内置 KGP
+# 抬到 2.5.0；KSP 2.3.16 与 Kotlin 版本解耦，保持不动。
+kotlin = "2.5.0"
 ksp = "2.3.16"
 # 批次E：Compose BOM 2024.12.01 -> 2026.06.01（Compose 1.11.4 /
 # Material3 1.4.0）。未取 1.13/BOM 2026.12.00：其要求 compileSdk
