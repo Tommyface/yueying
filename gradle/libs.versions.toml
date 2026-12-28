@@ -32,7 +32,11 @@ media3 = "1.11.2"
 # 离线缓存，手动流水线仍用旧 allowlist 出包，联网构建后须
 # 重生成 deps-allowlist 并审查。
 room = "2.7.2"
-okhttp = "5.5.1" # 批次E：4.12.0 -> 5.5.1（最新稳定）
+# 批次E：OkHttp 4.12.0 -> 5.4.0。未取最新 5.5.1：5.5.x 的
+# okhttp-android AAR 声明 minCompileSdk 37，CI 首轮
+# checkDebugAarMetadata 实证在 compileSdk 36 下直接失败；
+# 5.4.0 为现 CI（android-36）上限，与 Compose/Coil 同口径。
+okhttp = "5.4.0"
 # 批次E：Coil 2.7.0 -> 3.5.0。未取最新 3.7.0：3.6+ 要求
 # compileSdk 37，现 CI 只有 android-36；3.5.0 为 compileSdk 36 上限。
 coil = "3.5.0"
