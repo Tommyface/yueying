@@ -144,7 +144,7 @@ internal object NextEpisodePreloader {
             TargetPreloadStatusControl<Int, DefaultPreloadManager.PreloadStatus> {
             override fun getTargetPreloadStatus(
                 rankingData: Int,
-            ): DefaultPreloadManager.PreloadStatus? =
+            ): DefaultPreloadManager.PreloadStatus =
                 when (PreloadPolicy.target(
                     rankingData - currentIndex, metered, resolveOnly)) {
                     PreloadPolicy.Target.CACHE_3S ->
@@ -156,7 +156,11 @@ internal object NextEpisodePreloader {
                     PreloadPolicy.Target.SOURCE_PREPARED ->
                         DefaultPreloadManager.PreloadStatus
                             .PRELOAD_STATUS_SOURCE_PREPARED
-                    PreloadPolicy.Target.NONE -> null
+                    // Media3 1.11 接口返回非空：NONE 用缓存 0ms
+                    // 表达（不预载），等价旧版返回 null
+                    PreloadPolicy.Target.NONE ->
+                        DefaultPreloadManager.PreloadStatus
+                            .specifiedRangeCached(0L)
                 }
         }
         // 自定义 supplier：保住「清单直连、分片进缓存」的既有

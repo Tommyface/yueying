@@ -47,8 +47,10 @@ import kotlinx.coroutines.launch
 /** 一次 predictive back 手势的快照：进度 0~1 + 滑动边缘。 */
 internal data class PredictiveBackState(
     val progress: Float = 0f,
-    /** BackEventCompat.EDGE_LEFT / EDGE_RIGHT；按键返回为 EDGE_NONE。 */
-    val swipeEdge: Int = BackEventCompat.EDGE_NONE,
+    /** BackEventCompat.EDGE_LEFT / EDGE_RIGHT；按键返回无边缘，
+     *  activity 1.9.3 的 BackEventCompat 无 EDGE_NONE 常量，
+     *  用 -1 作哨兵（变换只判 EDGE_RIGHT，其余按左边缘）。 */
+    val swipeEdge: Int = -1,
 )
 
 /**
