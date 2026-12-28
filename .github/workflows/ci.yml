@@ -32,7 +32,7 @@ jobs:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
       - name: 失败摘要
         if: failure()
-        run: python3 -c "import pathlib; t=pathlib.Path('/tmp/ci.log').read_text(errors='ignore') if pathlib.Path('/tmp/ci.log').exists() else 'no log'; i=t.rfind('FAILURE:'); s=t[i:i+6000] if i>=0 else t[-6000:]; print('::error title=CI failure::'+s.replace('%','%25').replace(chr(13),'%0D').replace(chr(10),'%0A'))"
+        run: python3 tools/ci_failure.py
       - name: 上传 Lint 报告
         if: always()
         uses: actions/upload-artifact@v4
