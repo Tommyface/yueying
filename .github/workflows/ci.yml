@@ -24,6 +24,25 @@ jobs:
           packages: ''
       - name: 安装 Android SDK 平台与构建工具
         run: sdkmanager "platforms;android-37.1" "build-tools;36.0.0"
+      - name: 注入正式签名（有 secret 才执行）
+        env:
+          KS_B64: ${{ secrets.YUEYING_KEYSTORE_B64 }}
+          KS_PW: ${{ secrets.YUEYING_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.YUEYING_KEY_ALIAS }}
+          KS_KEY_PW: ${{ secrets.YUEYING_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/yueying-release.keystore"
+            {
+              echo "KEYSTORE_PATH=$RUNNER_TEMP/yueying-release.keystore"
+              echo "KEYSTORE_PASSWORD=$KS_PW"
+              echo "KEY_ALIAS=$KS_ALIAS"
+              echo "KEY_PASSWORD=$KS_KEY_PW"
+            } >> "$GITHUB_ENV"
+            echo "release signing enabled"
+          else
+            echo "no signing secret, unsigned release"
+          fi
       - name: 单测 + Lint + assembleDebug + assembleRelease(R8)
         run: |
           set -o pipefail
@@ -46,11 +65,12 @@ jobs:
           name: yueying-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-      - name: 上传 Release 未签名 APK + R8 mapping
+      - name: 上传 Release APK + R8 mapping
         uses: actions/upload-artifact@v4
         with:
-          name: yueying-release-unsigned
+          name: yueying-release
           path: |
+            app/build/outputs/apk/release/app-release.apk
             app/build/outputs/apk/release/app-release-unsigned.apk
             app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
