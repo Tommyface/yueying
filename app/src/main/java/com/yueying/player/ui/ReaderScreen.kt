@@ -374,15 +374,8 @@ internal fun NovelReader(adapter: SourceAdapter, item: Item, intro: List<Content
                 // targetSdk 35+ 被忽略，删除；只保留图标明暗。
                 if (android.os.Build.VERSION.SDK_INT >= 30) {
                     // 纸色底用深色状态栏图标，夜间用浅色；底部深色玻璃栏恒浅色图标
-                    val lightStatus =
-                        android.view.WindowInsetsController
-                            .APPEARANCE_LIGHT_STATUS_BARS
-                    w.insetsController?.setSystemBarsAppearance(
-                        if (night) 0 else lightStatus, lightStatus)
-                    val lightNav =
-                        android.view.WindowInsetsController
-                            .APPEARANCE_LIGHT_NAVIGATION_BARS
-                    w.insetsController?.setSystemBarsAppearance(0, lightNav)
+                    // API 30 的 WindowInsetsController 关在 SystemBars30 里调用
+                    SystemBars30.applyLightIcons(w, lightStatus = !night, lightNav = false)
                 } else {
                     @Suppress("DEPRECATION")
                     w.decorView.systemUiVisibility =
@@ -786,11 +779,7 @@ internal fun ImageGallery(images: List<String>, startIndex: Int, title: String,
                 // targetSdk 35+ 被忽略，删除；只保留图标明暗。
                 if (android.os.Build.VERSION.SDK_INT >= 30) {
                     // 黑底全屏：状态栏/导航栏图标恒浅色
-                    val mask = android.view.WindowInsetsController
-                        .APPEARANCE_LIGHT_STATUS_BARS or
-                        android.view.WindowInsetsController
-                            .APPEARANCE_LIGHT_NAVIGATION_BARS
-                    w.insetsController?.setSystemBarsAppearance(0, mask)
+                    SystemBars30.applyLightIcons(w, lightStatus = false, lightNav = false)
                 }
             }
         }

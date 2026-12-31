@@ -2,8 +2,6 @@ package com.yueying.player.ui
 
 import android.app.ActivityManager
 import android.content.Context
-import android.graphics.RenderEffect
-import android.graphics.RenderNode
 import android.os.Build
 import android.os.PowerManager
 
@@ -60,10 +58,20 @@ internal object BackdropGate {
     /** 反射探测结果缓存：方法存在性进程内不变，只探一次。 */
     @Volatile private var backdropApi: Boolean? = null
 
+    /**
+     * 探测 `RenderNode.setBackdropRenderEffect` 是否存在。
+     *
+     * 一律按**类名**反射（Class.forName），绝不 import / 直引
+     * `android.graphics.RenderNode`（API 29）与 `android.graphics.RenderEffect`
+     * （API 31）：直引会让 API<29 的方法校验阶段解析不到类型，抛
+     * NoClassDefFoundError 且 runCatching 拦不住（真机 Redmi K20 Pro /
+     * Android 9 启动首帧必崩，见 BackdropBlur29 文件头）。
+     */
     fun hasBackdropApi(): Boolean = backdropApi ?: synchronized(this) {
         backdropApi ?: runCatching {
-            RenderNode::class.java.getMethod(
-                "setBackdropRenderEffect", RenderEffect::class.java)
+            val nodeCls = Class.forName("android.graphics.RenderNode")
+            val effectCls = Class.forName("android.graphics.RenderEffect")
+            nodeCls.getMethod("setBackdropRenderEffect", effectCls)
             true
         }.getOrDefault(false).also { backdropApi = it }
     }

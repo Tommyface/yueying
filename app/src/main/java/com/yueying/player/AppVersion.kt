@@ -5,6 +5,6 @@ package com.yueying.player
  * 发版只改 version.properties，再跑 `python3 tools/sync_version.py`。
  */
 object AppVersion {
-    const val NAME: String = "5.8.1"
-    const val CODE: Int = 50801
+    const val NAME: String = "5.8.2"
+    const val CODE: Int = 50802
 }

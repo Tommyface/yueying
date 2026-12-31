@@ -201,9 +201,9 @@ fun YueYingApp() {
             // 图标明暗随应用主题（enableEdgeToEdge 默认按系统
             // 明暗，与应用内主题偏好可能不一致，故此处覆盖）。
             if (android.os.Build.VERSION.SDK_INT >= 30) {
-                val mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                    android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                w.insetsController?.setSystemBarsAppearance(if (dark) 0 else mask, mask)
+                // API 30 的 WindowInsetsController 只能关在 SystemBars30 里调用：
+                // 直引会让 API<30 的方法校验阶段解析不到类型（同 YueTheme 崩溃）。
+                com.yueying.player.ui.SystemBars30.applyLightIcons(w, !dark, !dark)
             }
         }
     }
