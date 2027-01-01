@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "domains": {
     "chunse": [
       "https://mobile.yznmje.com/app-api/v1"
@@ -25,6 +25,15 @@
       "https://d2prlw64zv3q3a.cloudfront.net",
       "https://nju.spvozikpe.cc"
     ],
+    "huakui": [
+      "https://dhshe.tommyfac.ccwu.cc/h/huakui.net"
+    ],
+    "madou": [
+      "https://dhshe.tommyfac.ccwu.cc/h/madou.club"
+    ],
+    "naixx": [
+      "https://dhshe.tommyfac.ccwu.cc/h/www.naixxzy.com"
+    ],
     "huangguoai": [
       "https://huangguoai.io",
       "https://huangguodrama.io",
@@ -41,6 +50,9 @@
     ]
   },
   "profiles": {
+    "_global": {
+      "img_proxy": "https://dhshe.tommyfac.ccwu.cc"
+    },
     "chunse": {
       "seg_base": "https://segs.vuvtrnw.com"
     },
@@ -50,5 +62,5 @@
     }
   },
   "rules": {},
-  "sha256": "b6b1045efabfa20457a1223289f2e7a1a59b792722ed73b1c06af4875d4dde10"
+  "sha256": "1428a29a8946db48d1279e81ab172b08e78cdc88b8a737f9e25a71874054141d"
 }
