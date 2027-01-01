@@ -153,10 +153,29 @@ class HuangguoAdapter(override val manifest: SourceManifest) : SourceAdapter {
         else json.parseToJsonElement(text).jsonObject
     }
 
-    private fun orderedBases(): List<String> =
-        manifest.baseUrls.sortedByDescending {
-            it.contains("cloudfront.net") || it.contains("huangguoai.com")
+    /**
+     * 线路优先级（批次H，真机取证 2027-01-01）：
+     *
+     * EdgeCrypto 端点只在 huangguoai.io / huangguodrama.io 上活着：
+     *   POST /api/public/request  -> 200，kid=v20261109，握手后解出 26KB 真实列表。
+     * 其余域名全是对象存储（只放 ts 分片），POST 一律 405 MethodNotAllowed：
+     *   m6.sdsh818.com / v5.xjqhgt.com -> 405（S3 AccessDenied）
+     *   v6.xjqhgt.com                  -> 307（CloudFront，跳过去还是对象存储）
+     *   huangguoai.com                 -> TIMEOUT（已不可达）
+     * 所以这里不能再用「名字里带 huangguoai.com 就排前面」的旧规则，
+     * 必须把 .io 域排最前；cloudfront 仍作为媒体/备用放在其后。
+     */
+    private fun orderedBases(): List<String> = manifest.baseUrls.sortedByDescending {
+        when {
+            // EdgeCrypto API 实际存活：排最前
+            it.contains("huangguoai.io") || it.contains("huangguodrama.io") -> 100
+            // 已知彻底不可达，排最后（仍保留，站点可能回迁）
+            it.contains("huangguoai.com") -> 0
+            // 媒体/CDN 线路，握手实测可用
+            it.contains("cloudfront.net") -> 50
+            else -> 10
         }
+    }
 
     private fun endpoint(scope: String) = "/api/$scope/request"
 
