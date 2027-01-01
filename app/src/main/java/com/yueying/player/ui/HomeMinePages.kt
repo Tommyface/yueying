@@ -487,6 +487,8 @@ internal fun HomeRulesMergedPage(
     onLocalRuleSaved: () -> Unit,
     onLocalRuleSavedGrouped: () -> Unit,
     visibleLocalIds: Set<String>,
+    /** 从本地文件导入规则包（zip/JSON）：拉起系统文件选择器（批次I）。 */
+    onImportRulePack: () -> Unit = {},
 ) {
     var adultMode by adultModeState
     var showRules by showRulesState
@@ -506,12 +508,12 @@ internal fun HomeRulesMergedPage(
             MineGroupLabel("规则包")
             RulePackSection(context, ruleUrlState, ruleMsgState,
                 ruleBusyState, ruleVersionState, adapters,
-                onAdaptersChanged, scope)
+                onAdaptersChanged, scope, onImportRulePack)
         } else {
             MineGroupLabel("规则包")
             RulePackSection(context, ruleUrlState, ruleMsgState,
                 ruleBusyState, ruleVersionState, adapters,
-                onAdaptersChanged, scope)
+                onAdaptersChanged, scope, onImportRulePack)
             MineGroupLabel("规则编辑器")
             RuleEditorScreen(visibleLocalIds = visibleLocalIds,
                 adultMode = adultMode,
@@ -532,6 +534,7 @@ private fun RulePackSection(
     adapters: List<SourceAdapter>,
     onAdaptersChanged: (List<SourceAdapter>) -> Unit,
     scope: CoroutineScope,
+    onImportRulePack: () -> Unit = {},
 ) {
     var ruleUrl by ruleUrlState
     var ruleMsg by ruleMsgState
@@ -572,6 +575,13 @@ private fun RulePackSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp, bottom = 12.dp,
                         start = 2.dp))
+                // 本地导入（批次I）：zip 容器或单 JSON，走同一套 sha256/签名/
+                // 试解析纪律；适合自己生成包后直接侧载，不必先传静态托管
+                MineGlassPill("从文件导入（zip / JSON）",
+                    enabled = !ruleBusy,
+                    modifier = Modifier.padding(bottom = 10.dp)) {
+                    onImportRulePack()
+                }
                 // 版本 .srow 行卡（设计稿 09）
                 MineInfoRow("当前版本",
                     detail = if (ruleVersion == 0) "内置" else "v$ruleVersion",

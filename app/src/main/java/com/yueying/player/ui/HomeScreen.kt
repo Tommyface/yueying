@@ -211,6 +211,40 @@ internal fun HomeScreen(
     val ruleBusyState = remember { mutableStateOf(false) }
     val ruleVersionState = remember { mutableStateOf(0) }
     var ruleVersion by ruleVersionState
+    // 规则包本地导入（批次I）：zip 容器或单 JSON，与 URL 更新走同一
+    // RulePack 通道（sha256/签名/逐源试解析），失败保留原包
+    val rulePackImportPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null || ruleBusyState.value) return@rememberLauncherForActivityResult
+        ruleBusyState.value = true
+        ruleMsg = "读取并试解析规则包…"
+        scope.launch {
+            runCatchingCancellable {
+                val bytes = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        val b = input.readBytes()
+                        if (b.size > 8 * 1024 * 1024) {
+                            throw IllegalArgumentException("文件过大（上限 8MB）")
+                        }
+                        b
+                    } ?: throw IllegalStateException("无法打开文件")
+                }
+                SourceRegistry.importRulesFromBytes(context, bytes) { ruleMsg = it }
+            }
+                .onSuccess { v ->
+                    ruleVersion = v
+                    // 与 URL 更新同一套缓存失效：防旧解析/旧快照顶替新包
+                    AppCache.clearAll()
+                    SnapshotStore.delete(context, adapters.filter {
+                        it.unwrap() is com.yueying.player.data.source.DeclarativeAdapter
+                    }.map { it.manifest.id })
+                    onAdaptersChanged(SourceRegistry.adapters(context))
+                    ruleMsg = "已从文件导入规则包 v$v 并启用"
+                }
+                .onFailure { ruleMsg = it.message ?: "导入失败，已保留原包" }
+            ruleBusyState.value = false
+        }
+    }
     val showDiagState = remember { mutableStateOf(false) }
     var showDiag by showDiagState
     val showRuleEditorState = remember { mutableStateOf(false) } // 规则编辑器（M 批 #16）
@@ -1858,6 +1892,7 @@ internal fun HomeScreen(
         visibleLocalIds = visibleAdapters
             .filter { it.manifest.type == "localrule" }
             .map { it.manifest.id }.toSet(),
+        onImportRulePack = { rulePackImportPicker.launch(arrayOf("application/zip", "application/json", "*/*")) },
     )
     // 播放设置与隐私合并为一个入口/页面
     if (showPlayback || showPrivacy) HomePlaybackPrivacyPage(

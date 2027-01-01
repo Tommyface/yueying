@@ -76,6 +76,12 @@ object RulePack {
         val keyId: String? = null,
         /** per-source 域名覆盖池（阶段三）；空 = 无覆盖，行为同旧包。 */
         val domains: Map<String, List<String>> = emptyMap(),
+        /**
+         * per-source 适配器参数覆盖（批次I）；空 = 无覆盖。
+         * 键白名单见 [ProfileOverrides.ALLOWED_KEYS]，构建适配器时并入
+         * manifest.options。
+         */
+        val profiles: Map<String, Map<String, String>> = emptyMap(),
     )
 
     /** 包大小上限：规则为声明式 JSON，5MB 足够；防损坏/恶意大文件读入 OOM。 */
@@ -113,21 +119,34 @@ object RulePack {
         if (root["domains"] != null && domainsObj == null) {
             throw IllegalArgumentException("规则包 domains 不是对象")
         }
+        val profilesObj = root["profiles"]
+            ?.let { runCatching { it.jsonObject }.getOrNull() }
+        if (root["profiles"] != null && profilesObj == null) {
+            throw IllegalArgumentException("规则包 profiles 不是对象")
+        }
         val hasDomains = domainsObj?.isNotEmpty() == true
-        if (rulesObj.isNullOrEmpty() && !hasDomains) {
-            throw IllegalArgumentException("规则包 rules/domains 均为空")
+        val hasProfiles = profilesObj?.isNotEmpty() == true
+        if (rulesObj.isNullOrEmpty() && !hasDomains && !hasProfiles) {
+            throw IllegalArgumentException("规则包 rules/domains/profiles 均为空")
         }
         val expected = root["sha256"]?.jsonPrimitive?.contentOrNull?.lowercase()
             ?: throw IllegalArgumentException("规则包缺少 sha256")
-        // 带 domains 时哈希覆盖 rules+domains 整体，防只改域名不改哈希；
-        // 无 domains 维持旧口径（仅 rules），存量托管包不受影响
-        val actual = if (hasDomains) {
-            sha256Hex(canonical(JsonObject(mapOf(
+        // sha256 口径三段式（向后兼容）：
+        //  带 profiles -> canonical({domains, profiles, rules})  【批次I】
+        //  仅带 domains -> canonical({domains, rules})           【阶段三】
+        //  旧包        -> canonical(rules)                      【M2】
+        // 只加字段不改旧口径：存量托管包不必重签、继续可用。
+        val actual = when {
+            hasProfiles -> sha256Hex(canonical(JsonObject(mapOf(
+                "domains" to (domainsObj ?: JsonObject(emptyMap())),
+                "profiles" to profilesObj!!,
+                "rules" to (rulesObj ?: JsonObject(emptyMap())),
+            ))))
+            hasDomains -> sha256Hex(canonical(JsonObject(mapOf(
                 "domains" to domainsObj!!,
                 "rules" to (rulesObj ?: JsonObject(emptyMap())),
             ))))
-        } else {
-            sha256Hex(canonical(rulesObj!!))
+            else -> sha256Hex(canonical(rulesObj!!))
         }
         if (actual != expected) throw IllegalArgumentException("规则包 sha256 校验失败")
         // 可选签名（P1-12）：有签名必验、无可信公钥必拒；无签名兼容旧包
@@ -159,8 +178,12 @@ object RulePack {
         // 任一条目不合规整包拒绝，与规则结构校验同一纪律
         val domains = if (hasDomains) DomainOverrides.parse(domainsObj!!)
             else emptyMap()
+        // 适配器参数覆盖（键白名单/值长度/控制字符，见 ProfileOverrides）；
+        // 同样任一条目不合规整包拒绝
+        val profiles = if (hasProfiles) ProfileOverrides.parse(profilesObj!!)
+            else emptyMap()
         return Pack(version, rules, signed = signature != null,
-            keyId = keyId, domains = domains)
+            keyId = keyId, domains = domains, profiles = profiles)
     }
 
     /** 结构校验：声明式引擎必需的 list/detail/play 三段齐全。 */
@@ -287,7 +310,40 @@ object RulePack {
         onProgress: ((String) -> Unit)? = null,
         domainTrial: (suspend (SourceManifest) -> Boolean)? = null,
     ): Int {
-        val text = Http.get(url.trim()).body
+        val resp = Http.get(url.trim())
+        // zip 容器（批次I）：解包后拼回与单 JSON 包同构的文本，
+        // sha256/签名/结构校验全部复用下面的 parsePack
+        val text = if (RulePackBundle.isZip(resp.bodyBytes)) {
+            RulePackBundle.unpack(resp.bodyBytes)
+        } else resp.body
+        return install(context, text, manifests, onProgress, domainTrial)
+    }
+
+    /**
+     * 从本地文件（或任意字节）导入：zip 容器与单 JSON 都支持。
+     * 安全模型不变：同一套 sha256/签名/结构校验 + 逐源真实试解析。
+     */
+    suspend fun installFromBytes(
+        context: Context,
+        bytes: ByteArray,
+        manifests: List<SourceManifest>,
+        onProgress: ((String) -> Unit)? = null,
+        domainTrial: (suspend (SourceManifest) -> Boolean)? = null,
+    ): Int {
+        val text = if (RulePackBundle.isZip(bytes)) {
+            RulePackBundle.unpack(bytes)
+        } else String(bytes, Charsets.UTF_8)
+        return install(context, text, manifests, onProgress, domainTrial)
+    }
+
+    /** 包文本落到生效位置（update / installFromBytes 共用）。 */
+    private suspend fun install(
+        context: Context,
+        text: String,
+        manifests: List<SourceManifest>,
+        onProgress: ((String) -> Unit)?,
+        domainTrial: (suspend (SourceManifest) -> Boolean)?,
+    ): Int {
         val pack = parsePack(text)
         val current = activeVersion(context)
         if (pack.version <= current) {
@@ -298,21 +354,23 @@ object RulePack {
         val byId = manifests.associateBy { it.id }
         val known = pack.rules.filterKeys { it in byId }
         var knownDomains = pack.domains.filterKeys { it in byId }
+        var knownProfiles = pack.profiles.filterKeys { it in byId }
         // 签名包不裁剪（裁剪即破坏签名）：含未知 id 直接拒绝，
         // 发布端应只签当前清单已知的源；未签名包维持丢弃未知 id 的旧行为。
         if (pack.signed && (known.size != pack.rules.size ||
-                knownDomains.size != pack.domains.size)) {
+                knownDomains.size != pack.domains.size ||
+                knownProfiles.size != pack.profiles.size)) {
             throw IllegalArgumentException(
                 "签名规则包包含未知源条目 " +
-                    "${(pack.rules.keys + pack.domains.keys) - byId.keys}，未更新")
+                    "${(pack.rules.keys + pack.domains.keys + pack.profiles.keys) - byId.keys}，未更新")
         }
-        if (known.isEmpty() && knownDomains.isEmpty()) {
+        if (known.isEmpty() && knownDomains.isEmpty() && knownProfiles.isEmpty()) {
             throw IllegalArgumentException(
-                "规则包无已知源规则/域名覆盖（未知 id 已丢弃），未更新")
+                "规则包无已知源规则/域名/参数覆盖（未知 id 已丢弃），未更新")
         }
-        if (knownDomains.isNotEmpty() && domainTrial == null) {
+        if ((knownDomains.isNotEmpty() || knownProfiles.isNotEmpty()) && domainTrial == null) {
             throw IllegalArgumentException(
-                "规则包带域名覆盖但无试解析通道，拒绝启用，已回滚到 v$current")
+                "规则包带域名/参数覆盖但无试解析通道，拒绝启用，已回滚到 v$current")
         }
         // 试解析：逐源列表非空 + 首条 detail 抽样（标题可解析），任一失败整包不启用；
         // 总时限 60s 封顶，不串行挂数分钟（P2-35）
@@ -351,38 +409,49 @@ object RulePack {
                     "规则 $id 详情试解析无标题/剧集，已回滚到 v$current")
             }
         }
-        // 域名覆盖试解析（阶段三）：未被规则试解析覆盖的源逐源在新
-        // 域名池上真实拉列表（domainTrial 由 SourceRegistry 注入，
-        // 用该源真实适配器）；不可试（无适配器）未签名丢弃/签名拒绝，
-        // 试解析失败/超时整包不启用。与规则试解析共用 60s 总时限。
-        val domainOnly = knownDomains.filterKeys { it !in known }
-        if (domainOnly.isNotEmpty()) {
-            val untrialable = mutableSetOf<String>()
-            for ((index, id) in domainOnly.keys.withIndex()) {
+        // 域名/参数覆盖试解析（阶段三 + 批次I）：未被规则试解析覆盖的
+        // 源逐源在「新域名池 + 新参数」上真实拉列表（domainTrial 由
+        // SourceRegistry 注入，用该源真实适配器）；不可试（无适配器）
+        // 未签名丢弃/签名拒绝，试解析失败/超时整包不启用。
+        // 与规则试解析共用 60s 总时限。
+        val coveredIds = (knownDomains.keys + knownProfiles.keys) - known.keys
+        if (coveredIds.isNotEmpty()) {
+            var untrialable = mutableSetOf<String>()
+            for ((index, id) in coveredIds.withIndex()) {
                 onProgress?.invoke(
-                    "试解析域名 $id（${index + 1}/${domainOnly.size}）")
+                    "试解析覆盖 $id（${index + 1}/${coveredIds.size}）")
                 val remain = deadline - System.currentTimeMillis()
                 if (remain <= 0) {
                     throw IllegalArgumentException(
-                        "域名试解析总时限已到，已回滚到 v$current")
+                        "覆盖试解析总时限已到，已回滚到 v$current")
                 }
-                val effective = DomainOverrides.applyTo(
-                    byId.getValue(id), knownDomains)
+                val effective = ProfileOverrides.applyTo(
+                    DomainOverrides.applyTo(byId.getValue(id), knownDomains),
+                    knownProfiles)
                 val ok = withTimeoutOrNull(minOf(15_000, remain)) {
                     runCatchingCancellable { domainTrial!!(effective) }
                 }?.getOrElse {
                     throw IllegalArgumentException(
-                        "域名覆盖 $id 试解析失败：${it.message}，" +
+                        "域名/参数覆盖 $id 试解析失败：${it.message}，" +
                             "已回滚到 v$current")
                 } ?: throw IllegalArgumentException(
-                    "域名覆盖 $id 试解析超时，已回滚到 v$current")
+                    "域名/参数覆盖 $id 试解析超时，已回滚到 v$current")
                 if (!ok) untrialable += id
             }
             if (untrialable.isNotEmpty()) {
                 if (pack.signed) {
                     throw IllegalArgumentException(
-                        "签名规则包域名覆盖含不可试解析源 $untrialable，未更新")
+                        "签名规则包覆盖含不可试解析源 $untrialable，未更新")
                 }
+                knownDomains = knownDomains.filterKeys { it !in untrialable }
+                knownProfiles = knownProfiles.filterKeys { it !in untrialable }
+                if (known.isEmpty() && knownDomains.isEmpty() &&
+                    knownProfiles.isEmpty()) {
+                    throw IllegalArgumentException(
+                        "规则包覆盖均不可试解析，未更新")
+                }
+            }
+        }
                 knownDomains = knownDomains.filterKeys { it !in untrialable }
                 if (known.isEmpty() && knownDomains.isEmpty()) {
                     throw IllegalArgumentException(
@@ -390,26 +459,52 @@ object RulePack {
                 }
             }
         }
-        // 只落盘已知源规则/域名覆盖（重算 sha256），未知 id 不进包
+                knownDomains = knownDomains.filterKeys { it !in untrialable }
+                knownProfiles = knownProfiles.filterKeys { it !in untrialable }
+            }
+        }
+        // 只落盘已知源规则/域名/参数覆盖（重算 sha256），未知 id 不进包
         // 签名包原文落盘（签名/字段原样保留，重启读包再验签）；
-        // 未签名包只落已知条目并重算 sha256（无 domains 时与旧格式一致）。
-        val stored = if (pack.signed) text else if (knownDomains.isEmpty()) {
-            val rulesJson = canonical(JsonObject(known))
-            "{\"version\":${pack.version},\"rules\":$rulesJson," +
-                "\"sha256\":\"${sha256Hex(rulesJson)}\"}"
-        } else {
+        // 未签名包只落已知条目并重算 sha256（无覆盖时与旧格式一致）。
+        val stored = if (pack.signed) text else {
+            val rulesJsonObj = JsonObject(known)
             val domainsJsonObj = JsonObject(knownDomains.mapValues { (_, pool) ->
                 kotlinx.serialization.json.JsonArray(
                     pool.map { JsonPrimitive(it) })
             })
-            val body = JsonObject(mapOf(
-                "domains" to domainsJsonObj,
-                "rules" to JsonObject(known),
-            ))
-            "{\"version\":${pack.version}," +
-                "\"rules\":${canonical(JsonObject(known))}," +
-                "\"domains\":${canonical(domainsJsonObj)}," +
-                "\"sha256\":\"${sha256Hex(canonical(body))}\"}"
+            val profilesJsonObj = JsonObject(knownProfiles.mapValues { (_, kv) ->
+                JsonObject(kv.mapValues { (k, v) -> JsonPrimitive(v) })
+            })
+            when {
+                // 带参数覆盖：三段共同参与哈希（与 parsePack 同口径）
+                knownProfiles.isNotEmpty() -> {
+                    val body = JsonObject(mapOf(
+                        "domains" to domainsJsonObj,
+                        "profiles" to profilesJsonObj,
+                        "rules" to rulesJsonObj,
+                    ))
+                    "{\"version\":${pack.version}," +
+                        "\"rules\":${canonical(rulesJsonObj)}," +
+                        "\"domains\":${canonical(domainsJsonObj)}," +
+                        "\"profiles\":${canonical(profilesJsonObj)}," +
+                        "\"sha256\":\"${sha256Hex(canonical(body))}\"}"
+                }
+                knownDomains.isNotEmpty() -> {
+                    val body = JsonObject(mapOf(
+                        "domains" to domainsJsonObj,
+                        "rules" to rulesJsonObj,
+                    ))
+                    "{\"version\":${pack.version}," +
+                        "\"rules\":${canonical(rulesJsonObj)}," +
+                        "\"domains\":${canonical(domainsJsonObj)}," +
+                        "\"sha256\":\"${sha256Hex(canonical(body))}\"}"
+                }
+                else -> {
+                    val rulesJson = canonical(rulesJsonObj)
+                    "{\"version\":${pack.version},\"rules\":$rulesJson," +
+                        "\"sha256\":\"${sha256Hex(rulesJson)}\"}"
+                }
+            }
         }
         // 原子切换：现包有效才降为 previous（坏包不污染 previous），新包 tmp+rename
         withContext(Dispatchers.IO) {

@@ -17,7 +17,11 @@ class ChunseAdapter(override val manifest: SourceManifest) : SourceAdapter {
     private val api = manifest.firstBase("https://mobile.yznmje.com/app-api/v1") // manifest 优先（P3-6）
     @Volatile private var token = ""
     private val tokenMutex = Mutex() // 登录单飞，防并发互相覆盖 token（P1-14）
-    private val tsBase = "https://segs.vuvtrnw.com"
+    // 分片 CDN 与 API 常分开换域：允许规则包 profiles.seg_base 覆盖（批次I），
+    // 站点换分片域名时不用发版
+    private val tsBase = manifest.options["seg_base"]
+        ?.trimEnd('/')?.takeIf { it.startsWith("https://") }
+        ?: "https://segs.vuvtrnw.com"
     private val json = Json { ignoreUnknownKeys = true }
 
     private suspend fun ensureToken(): String {

@@ -84,6 +84,14 @@ class YeguoAdapter(override val manifest: SourceManifest) : SourceAdapter {
         }
     }
 
+    /** 响应体 AES 密钥：规则包 profiles.body_key 覆盖，长度须 16 字节（批次I）。 */
+    private fun bodyKey(): String =
+        manifest.options["body_key"]?.takeIf { it.length == AES_BYTES } ?: BODY_KEY
+
+    /** 响应体 AES IV：规则包 profiles.body_iv 覆盖，长度须 16 字节（批次I）。 */
+    private fun bodyIv(): String =
+        manifest.options["body_iv"]?.takeIf { it.length == AES_BYTES } ?: BODY_IV
+
     private suspend fun apiOn(
         base: String, path: String, params: Map<String, String>,
     ): JsonObject = withContext(Dispatchers.IO) {
@@ -108,9 +116,11 @@ class YeguoAdapter(override val manifest: SourceManifest) : SourceAdapter {
             ?: throw SourceException(SourceError.EMPTY, "野果短剧接口未下发数据")
         val sealed = Base64.getDecoder().decode(data.replace(" ", "+"))
         val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+        // 密钥可被规则包 profiles.body_key/body_iv 覆盖（批次I）：
+        // 站点轮换响应体密钥时不用发版；长度不合规（AES-128 需 16B）回退内置
         cipher.init(Cipher.DECRYPT_MODE,
-            SecretKeySpec(BODY_KEY.toByteArray(), "AES"),
-            IvParameterSpec(BODY_IV.toByteArray()))
+            SecretKeySpec(bodyKey().toByteArray(), "AES"),
+            IvParameterSpec(bodyIv().toByteArray()))
         val box = json.parseToJsonElement(
             String(cipher.doFinal(sealed), Charsets.UTF_8)).jsonObject
         box.obj("data") ?: box
@@ -193,6 +203,10 @@ class YeguoAdapter(override val manifest: SourceManifest) : SourceAdapter {
     private companion object {
         const val BODY_KEY = "2acf7e91e9864673"
         const val BODY_IV = "1c29882d3ddfcfd6"
+        // AES-128 要求密钥/IV 恰好 16 字节：规则包给的覆盖值长度不对就回退
+        // 内置常量（宁可解密失败报 PARSE，不让非法长度直接抛
+        // InvalidKeyException 堆栈）
+        const val AES_BYTES = 16
         val FIXED = linkedMapOf(
             "bundleId" to "com.pwa.mater", "version" to "1.3.2",
             "oauth_type" to "web", "language" to "zh", "via" to "pwa",

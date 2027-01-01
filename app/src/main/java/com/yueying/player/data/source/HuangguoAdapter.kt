@@ -177,6 +177,13 @@ class HuangguoAdapter(override val manifest: SourceManifest) : SourceAdapter {
         }
     }
 
+    /**
+     * 协议标识：允许规则包 profiles.protocol 覆盖（批次I）。
+     * 该串参与 HKDF 的 info 推导，站点改协议名时换它即可免发版。
+     */
+    private val edgeProtocol: String
+        get() = manifest.options["protocol"]?.takeIf { it.isNotBlank() } ?: PROTOCOL
+
     private fun endpoint(scope: String) = "/api/$scope/request"
 
     private suspend fun session(scope: String): Session {
@@ -219,7 +226,7 @@ class HuangguoAdapter(override val manifest: SourceManifest) : SourceAdapter {
                 val ka = KeyAgreement.getInstance("ECDH")
                 ka.init(kp.private); ka.doPhase(pk, true)
                 val secret = ka.generateSecret()
-                val info = "$PROTOCOL\n$scope\n$site\n$kid\n$sid"
+                val info = "$edgeProtocol\n$scope\n$site\n$kid\n$sid"
                 val now = System.currentTimeMillis() / 1000
                 activeBase = base
                 return@withContext Session(kid, sid, info,

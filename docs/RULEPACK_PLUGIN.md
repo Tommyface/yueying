@@ -1,150 +1,161 @@
-# 规则包：改源不发版（插件化路线）
+# 规则包：改源不发版（插件化）
 
-**结论先说**：换域名、调规则、加声明式源 —— 都不需要重新出包。
-项目已内置规则包热更新（`RulePack` + `DomainOverrides`），
-`SourceRegistry` 在构建每个适配器**之前**套用域名覆盖，
-所以 **`code:` 适配器同样生效**。
+**结论**：换域名、调参数、改声明式规则，都不需要重新出包。
+`RulePack` + `DomainOverrides` + `ProfileOverrides` 三件套在构建每个适配器
+**之前**生效，`code:` 适配器同样覆盖。
 
-本仓库 `rulepack/current.json` 是一份可直接用的包。
+支持两种包形态，校验口径完全一致：
+- **单 JSON 包** —— 托管到静态 URL，手机填 URL 更新
+- **zip 容器** —— 分文件（`rules/<id>.json`、`profiles/<id>.json`），
+  手机「从文件导入」侧载
 
 ## 1. 能用包改的 / 不能用包改的
 
-| 改动类型 | 能否免发版 | 依据 |
+| 改动类型 | 免发版 | 依据 |
 |---|---|---|
-| 站点换域名（含 code: 适配器） | ✅ 能 | `DomainOverrides.applyTo` 在 `buildAdapter` 前替换 `baseUrls` |
-| 加/改声明式源（rule、template） | ✅ 能 | 包内 `rules` 段 |
-| 调选择器、路径、分类 | ✅ 能 | 同上 |
-| 改协议逻辑（如 JSON 容错、Cookie 合并） | ❌ 不能 | 这是代码，必须发版 |
-| 改硬编码常量（密钥、CANON、tsBase） | ❌ 不能（当前） | 见第 5 节，可扩展到 `profiles` 段 |
+| 站点换域名（含 code: 适配器） | ✅ | `DomainOverrides.applyTo` 在 `buildAdapter` 前替换 `baseUrls` |
+| 改适配器参数（分片 CDN、协议标识、密钥） | ✅ | `ProfileOverrides.applyTo` 并入 `manifest.options` |
+| 加/改声明式源（rule、template） | ✅ | 包内 `rules` 段 |
+| 调选择器、路径、分类 | ✅ | 同上 |
+| 改协议逻辑（JSON 容错、Cookie 合并、加解密流程） | ❌ | 这是代码，必须发版 |
 
-**本轮复盘**：5.8.5 春色换域、5.8.6 野果换域、5.8.7 黄果换域 —— 这三次
-本来都可以用规则包完成，零发版。只有 5.8.6 的玉兔 JSON 容错、黑桃
-Cookie 合并是真正的代码修复。
+**复盘**：5.8.5 春色换域、5.8.6 野果换域、5.8.7 黄果换域 —— 这三次本来
+都可以用规则包完成，零发版。只有 5.8.6 的玉兔 JSON 容错、黑桃 Cookie 合并
+是真正的代码修复。
 
 ## 2. 包格式
 
+### 2.1 单 JSON
+
 ```json
 {
-  "version": 1,
-  "domains": { "<sourceId>": ["https://...", "..."] },
-  "rules":   { "<sourceId>": { ...声明式规则... } },
+  "version": 2,
+  "domains":  { "<sourceId>": ["https://...", "..."] },
+  "profiles": { "<sourceId>": { "seg_base": "https://..." } },
+  "rules":    { "<sourceId>": { ...声明式规则... } },
   "sha256": "<规范化 JSON 的 SHA-256>"
 }
 ```
 
-- `domains` 与 `rules` 至少一段非空；只带 `domains` 就是纯换域名。
-- `sha256` 口径（`RulePack.parsePack` 实际算法）：
-  - 带 `domains` → `sha256(canonical({domains, rules}))`
-  - 无 `domains` → `sha256(canonical(rules))`
-  - `canonical` = 键排序、无空白、UTF-8，等价 Python
-    `json.dumps(obj, sort_keys=True, separators=(',',':'), ensure_ascii=False)`
-- 可选签名（`sigAlg`/`keyId`/`signature`，ECDSA P-256），见 `RulePack` 注释。
+三段至少一段非空；只带 `domains` 就是纯换域名，只带 `profiles` 就是纯换参数。
 
-### 域名池约束（不合规整包被拒）
+### 2.2 zip 容器
+
+```
+yueying-sources-v2.zip
+├── manifest.json       { "version": 2, "sha256": "<hex>", 可选签名 }
+├── domains.json        { "<id>": ["https://..."] }        可选
+├── profiles.json       { "<id>": { "seg_base": "..." } }  可选
+├── rules/<id>.json     单源声明式规则                      可选
+└── profiles/<id>.json  单源参数覆盖                        可选
+```
+
+`profiles.json` 与 `profiles/<id>.json` 两种写法都支持（后者优先）。
+未知条目名一律拒绝，不静默忽略。
+
+### 2.3 sha256 口径（三段式，向后兼容）
+
+```
+有 profiles → sha256(canonical({domains, profiles, rules}))
+仅 domains  → sha256(canonical({domains, rules}))
+仅 rules    → sha256(canonical(rules))          ← 旧包，不必重签
+```
+
+`canonical` = 键排序、无空白、UTF-8，等价 Python
+`json.dumps(obj, sort_keys=True, separators=(',',':'), ensure_ascii=False)`。
+zip 形态由 `manifest.json` 的 `sha256` 携带，解包后走同一口径。
+
+### 2.4 可选签名
+
+`manifest.json`（或单 JSON）里加 `sigAlg`/`keyId`/`signature`，
+ECDSA P-256 + SHA-256，签名对象 `yueying-rulepack-v1\n<version>\n<sha256hex>`。
+细节见 `RulePack` 注释与 `RULEPACK_SIGNING.md`。
+
+## 3. 域名的约束
+
+`domains` 池每条都要合规（不合规**整包**拒绝）：
 
 - 必须 `https`
 - 不许 userinfo / query / fragment / 非 443 端口 / IP 字面量 /
   `localhost` 与 `.local/.lan/.internal/.home` 后缀
 - 单源 ≤ 32 条，整包 ≤ 128 源，包体 ≤ 5MB
 
-## 3. 生成与发布
+## 4. 参数的约束（profiles）
+
+键必须在白名单内（`ProfileOverrides.ALLOWED_KEYS`）：
+
+```
+api_base  seg_base  cdn_base  img_base
+protocol  canon  ua  referer  body_key  body_iv
+```
+
+- 键名 `^[a-z][a-z0-9_]{0,31}$`，单源 ≤ 32 个键
+- 值必须是字符串，≤ 512 字符，不含控制字符
+- 保留键 `adapter` 不许覆盖（否则等于让包改适配器选型）
+
+**合并方向**：清单自带的 `options` 优先，包只补充清单没有的键 ——
+清单随包编译、是可信基线，规则包不该把它改掉。
+
+当前已接 `profiles` 的适配器：
+
+| 源 | 键 | 适配器读法 |
+|---|---|---|
+| `chunse` | `seg_base` | `ChunseAdapter.tsBase` |
+| `huangguo` | `protocol` | `HuangguoAdapter.edgeProtocol` |
+| `yeguo` | `body_key` / `body_iv` | `YeguoAdapter.bodyKey()/bodyIv()`，长度须 16 字节否则回退内置 |
+
+新增可热更参数：在白名单里加一行，适配器改成
+`manifest.options["键"] ?: 默认值` 即可。
+
+## 5. 生成与发布
 
 ```bash
 cd yueying
-node tools/gen_rulepack.mjs --version 2
-# 产物：yueying-rulepack.json（已含 sha256）
+node tools/gen_rulepack.mjs --version 2 --zip
+# 产物：yueying-rulepack.json + yueying-rulepack.zip
+
+# 自检（等价 Kotlin 端 parsePack + ProfileOverrides + DomainOverrides）
+node tools/verify_rulepack.mjs yueying-rulepack.json
+node tools/verify_rulepack.mjs yueying-rulepack.zip
+
+# 发布到 URL 通道
 cp yueying-rulepack.json rulepack/current.json
 git add rulepack/current.json && git commit -m "rulepack v2" && git push
 ```
 
-可直接用的 URL（GitHub raw）：
+托管地址（已实测 200）：
 
 ```
 https://raw.githubusercontent.com/Tommyface/yueying/main/rulepack/current.json
-```
-
-国内访问不稳时用 jsDelivr 镜像：
-
-```
 https://cdn.jsdelivr.net/gh/Tommyface/yueying@main/rulepack/current.json
 ```
 
-## 4. 手机上启用
+## 6. 手机上启用
 
-「我的 → 规则包与规则编辑器 → 规则包 URL → 更新」。
+- URL 通道：我的 → 规则包与规则编辑器 → 规则包 URL → 更新
+- 文件通道：同一页面 → 「从文件导入（zip / JSON）」→ 系统文件选择器
 
-启用纪律（`RulePack.update`）：
+启用纪律（`RulePack.install`，两条通道共用）：
 
-1. 下载 → `sha256` 校验
-2. 版本必须**大于**当前版本（同版本不更新）
-3. 结构校验 + 未知源 id 丢弃
-4. **逐源真实试解析**（拉一次列表且非空），总时限 60s
-5. 全部通过才原子切换；任一步失败 → 旧包继续生效（等于自动回滚）
+1. 解包（zip 按 `RulePackBundle.unpack` 校验条目名/大小）
+2. `sha256` 校验
+3. 版本必须**大于**当前版本（同版本不更新）
+4. 结构校验 + 未知源 id 丢弃（签名包则拒绝）
+5. **逐源真实试解析**（拉一次列表且非空），总时限 60s
+6. 全部通过才原子切换；任一步失败 → 旧包继续生效（等于自动回滚）
 
 回滚：「我的 → 规则包 → 回滚上一版」，或删 `files/rules/current.json`。
 
-## 5. 扩展到「真正的插件包」（zip）
+## 7. 安全边界补充（zip）
 
-当前只支持单 JSON + URL。要支持 zip 与本地文件，按下面扩展：
+- 单条目 ≤ 1MB、解压总量 ≤ 5MB（防解压炸弹）
+- 条目名不许绝对路径、`..`、反斜杠；只允许上表形状，未知条目直接拒
+- 不支持加密条目
+- 签名/哈希对象仍是解包后拼回的 JSON 文本，与单 JSON 包同一口径
 
-### 5.1 包结构
+## 8. 当前状态
 
-```
-yueying-sources-v3.zip
-├── manifest.json      # version / sha256 / 可选签名
-├── domains.json       # 现有 domains 段
-├── rules/             # 每个声明式源一个文件
-│   ├── heitao.json
-│   └── mxdm.json
-└── profiles/          # 新增：code: 适配器的可变参数
-    ├── chunse.json
-    └── yeguo.json
-```
-
-`profiles/<id>.json` 存放现在硬编码在 Kotlin 里的东西：
-
-```json
-{
-  "chunse": {
-    "apiBase": "https://mobile.yznmje.com/app-api/v1",
-    "segBase": "https://segs.vuvtrnw.com"
-  },
-  "yeguo": {
-    "bodyKey": "……",
-    "bodyIv": "……"
-  },
-  "huangguo": {
-    "protocol": "dx150-edge-v1",
-    "canon": "huangguoai.com"
-  }
-}
-```
-
-### 5.2 需要的代码改动
-
-| 位置 | 改动 | 量级 |
-|---|---|---|
-| `RulePack.kt` | 解析 zip（`java.util.zip`，无需新依赖），解出 manifest/rules/domains/profiles | 中 |
-| `SourceManifest` | 加 `profile: Map<String,String>` 字段 | 小 |
-| 各 `*Adapter.kt` | 把硬编码常量改成 `manifest.profile["xxx"] ?: 默认值` | 按源逐个改 |
-| `HomeMinePages.kt` | 规则包区块加「从文件导入」按钮 | 小 |
-| `HomeScreen.kt` | 复用现有 `OpenDocument` 通道（已有 4 处） | 小 |
-
-关键设计点：`profiles` 只允许覆盖**白名单键**（域名、路径、UA、协议常量），
-不允许任意键 —— 否则等于把适配器逻辑交给包控制。密钥类字段（如
-`yeguo.bodyKey`）需要单独评估：能改密文本可以免发版，但也意味着包能
-改变解密行为，建议这类字段走签名包。
-
-### 5.3 安全边界（沿用现有纪律）
-
-- zip 逐条目大小上限，防解压炸弹
-- 路径不许 `..`、不许绝对路径
-- 同一个 `sha256` + 签名校验口径，签名覆盖 zip 内**全部**条目
-- 试解析纪律不变：全通过才切换
-
-## 6. 当前状态
-
-- `rulepack/current.json` 已含 4 个源的域名覆盖（chunse / yeguo /
-  huangguo / huangguoai），version=1
-- 生成器：`tools/gen_rulepack.mjs`
-- 未实施：zip 容器、profiles 段、本地文件导入（第 5 节）
+- `rulepack/current.json`：v1（域名覆盖 4 源）
+- 生成器 `tools/gen_rulepack.mjs` 支持 profiles 与 `--zip`
+- 校验器 `tools/verify_rulepack.mjs` 可离线复现 Kotlin 端校验链
+- 已接 profiles 的源：chunse、huangguo（yeguo 的 body_key/body_iv 已支持但包内未用）

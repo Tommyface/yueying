@@ -133,19 +133,25 @@ object SourceRegistry {
         }
             .onFailure { errors += "声明式规则：${it.message}" }
             .getOrDefault(emptyMap())
-        // 主力源域名外置（阶段三）：生效规则包的域名覆盖池在构建适配器
-        // 前整体替换 manifest.baseUrls，代码/模板/规则源统一生效；
+        // 主力源域名/参数外置（阶段三 + 批次I）：生效规则包的 domains
+        // 与 profiles 在构建适配器前统一应用于 manifest（域名换池、
+        // 适配器参数并进 options），代码/模板/规则源统一生效；
         // 安全模式跳过热更新包（与规则同纪律），无覆盖时 manifest 原样。
-        val domainOverrides = if (safeMode) emptyMap() else runCatching {
-            RulePack.activePack(context)?.domains
-        }.getOrNull() ?: emptyMap()
+        val activePack = if (safeMode) null else runCatching {
+            RulePack.activePack(context)
+        }.getOrNull()
+        val domainOverrides = activePack?.domains ?: emptyMap()
+        val profileOverrides = activePack?.profiles ?: emptyMap()
         // 用户删除的内置源（任务C 禁用名单）：正常/安全模式都过滤，
         // 安全模式只跳外部源、不把已删内置源放回来；恢复走管理页。
         val disabledBuiltin = runCatching {
             SourceDeletion.disabledBuiltinIds(context)
         }.getOrDefault(emptySet())
         val builtin = manifests.filter { it.enabled && it.id !in disabledBuiltin }
-            .map { DomainOverrides.applyTo(it, domainOverrides) }
+            .map {
+                ProfileOverrides.applyTo(
+                    DomainOverrides.applyTo(it, domainOverrides), profileOverrides)
+            }
             .mapNotNull { manifest ->
                 runCatching { buildAdapter(manifest, rules) }
                     .onFailure { errors += "${manifest.name}：${it.message}" }
@@ -393,6 +399,39 @@ object SourceRegistry {
     fun domainOverrideIds(context: Context): Set<String> =
         runCatching { RulePack.activePack(context)?.domains?.keys }
             .getOrNull() ?: emptySet()
+
+    /** 当前生效规则包参数覆盖的源 id 集（诊断页计数用；无包为空）。 */
+    fun profileOverrideIds(context: Context): Set<String> =
+        runCatching { RulePack.activePack(context)?.profiles?.keys }
+            .getOrNull() ?: emptySet()
+
+    /**
+     * 从本地文件导入规则包（批次I）：zip 容器或单 JSON 均可。
+     * 校验与试解析纪律与 [updateRules] 完全一致（同一 [RulePack] 通道）。
+     */
+    suspend fun importRulesFromBytes(
+        context: Context,
+        bytes: ByteArray,
+        onProgress: ((String) -> Unit)? = null,
+    ): Int {
+        val disabled = runCatching { SourceDeletion.disabledBuiltinIds(context) }
+            .getOrDefault(emptySet())
+        val manifests = BuiltinSources.load(context)
+            .filter { it.enabled && it.id !in disabled }
+        val currentRules = runCatching {
+            DeclarativeAdapter.loadRules(context)
+        }.getOrDefault(emptyMap())
+        return RulePack.installFromBytes(context, bytes, manifests, onProgress) { effective ->
+            val adapter = buildAdapter(effective, currentRules)
+                ?: return@installFromBytes false
+            val page = adapter.list(
+                com.yueying.player.domain.model.ListQuery(page = 1))
+            if (page.items.isEmpty()) {
+                throw IllegalArgumentException("覆盖后列表为空")
+            }
+            true
+        }
+    }
 
     /** 手动回滚规则包到上一版（无上一版则回内置），返回回滚后版本号。 */
     fun rollbackRules(context: Context): Int = RulePack.rollback(context)
