@@ -1391,32 +1391,51 @@ internal fun HomeScreen(
                                 withTimeoutOrNull(45_000) {
                                     val page = sourceCall(15_000, a) {
                                         a.list(ListQuery(page = 1)) }
-                                    val first = page.items.firstOrNull()
-                                        ?: throw IllegalStateException("列表为空")
-                                    val detail = sourceCall(15_000, a) {
-                                        a.detail(first.ref) }
-                                    val ep = detail.lines
-                                        .firstOrNull { it.episodes.isNotEmpty() }
-                                        ?.episodes?.firstOrNull()
-                                    val tail = if (ep != null) {
-                                        try {
-                                            val streams = sourceCall(15_000, a) {
-                                                a.resolve(ep.ref) }
-                                            if (streams.isEmpty())
-                                                throw IllegalStateException("取流为空")
-                                            "取流✓"
-                                        } catch (e: SourceException) {
-                                            if (e.kind == SourceError.LOGIN_REQUIRED)
-                                                "取流锁定(需登录)"
-                                            else throw e
+                                    if (page.items.isEmpty())
+                                        throw IllegalStateException("列表为空")
+                                    // 批次H：首条首集常是会员/付费锁定集（黑桃短剧实测：
+                                    // play 页 player_aaaa 在但 url 为空），旧实现直接
+                                    // 判整源失败。改成换条目/换集再试，上限 3 条×2 集，
+                                    // 仍受单源 45s 总预算约束；锁定不算故障，继续换。
+                                    var locked = false
+                                    var lastErr: Throwable? = null
+                                    var tail: String? = null
+                                    for (item in page.items.take(3)) {
+                                        if (tail != null) break
+                                        // 不用 runCatching+continue：非局部 continue 在
+                                        // inline lambda 里依赖编译器实验特性，不赌
+                                        val detail = try {
+                                            sourceCall(15_000, a) { a.detail(item.ref) }
+                                        } catch (e: kotlinx.coroutines.CancellationException) {
+                                            throw e
+                                        } catch (e: Exception) { lastErr = e; continue }
+                                        val eps = detail.lines
+                                            .flatMap { it.episodes }.take(2)
+                                        if (eps.isEmpty()) {
+                                            val blocks = try {
+                                                sourceCall(15_000, a) {
+                                                    a.article(item.ref) }
+                                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                                throw e
+                                            } catch (e: Exception) { lastErr = e; continue }
+                                            if (blocks.isEmpty()) continue
+                                            tail = "正文✓${blocks.size}块"; break
                                         }
-                                    } else {
-                                        val blocks = sourceCall(15_000, a) {
-                                            a.article(first.ref) }
-                                        if (blocks.isEmpty())
-                                            throw IllegalStateException("正文为空")
-                                        "正文✓${blocks.size}块"
+                                        for (ep in eps) {
+                                            try {
+                                                val streams = sourceCall(15_000, a) {
+                                                    a.resolve(ep.ref) }
+                                                if (streams.isNotEmpty()) {
+                                                    tail = "取流✓"; break }
+                                            } catch (e: SourceException) {
+                                                if (e.kind == SourceError.LOGIN_REQUIRED)
+                                                    locked = true else lastErr = e
+                                            }
+                                        }
                                     }
+                                    if (tail == null && locked) tail = "取流锁定(需登录)"
+                                    if (tail == null) throw (lastErr
+                                        ?: IllegalStateException("取流为空"))
                                     OneClickDiag(true,
                                         "列表✓${page.items.size} 详情✓ $tail " +
                                         "${System.currentTimeMillis() - start}ms")
@@ -1426,6 +1445,11 @@ internal fun HomeScreen(
                                     (e.message ?: "无错误信息")
                                 OneClickDiag(false, full, full)
                             }
+                            // 诊断明细落 logcat（批次H）：17 源失败靠截图逐个抄
+                            // 容易漏项/截断，`logcat -s YYDiag` 直接拿全表
+                            android.util.Log.i("YYDiag",
+                                "${a.manifest.id}|${a.manifest.name}|" +
+                                    "ok=${result.ok}|${result.text.take(200)}")
                             if (adultMode == mode) {
                                 diagResults = diagResults +
                                     (a.manifest.id to result)

@@ -185,6 +185,14 @@ object DohDns : Dns {
 
     fun clearCache() = cache.clear()
 
+    /**
+     * 不受开关影响的一次 DoH 解析（[SourceDns] 的污染兜底用）。
+     * 失败返回空表，调用方自己决定回退策略；不走 [cache]，
+     * 避免把“污染命中才查”的结果当成全局缓存。
+     */
+    fun remoteLookup(hostname: String): List<InetAddress> =
+        runCatching { dohLookup(hostname).first }.getOrDefault(emptyList())
+
     override fun lookup(hostname: String): List<InetAddress> {
         if (!DohSettings.enabled || hostname == "localhost" ||
             isIpLiteral(hostname)) {

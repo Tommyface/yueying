@@ -151,9 +151,10 @@ object Http {
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
         .callTimeout(12, TimeUnit.SECONDS)
-        // DoH 委托解析（默认关=系统 DNS）：派生 client 全继承，
-        // 切换开关不重建栈，见 data/net/Doh.kt 评估结论
-        .dns(DohDns)
+        // DNS 收口（批次H）：手动开 DoH 全程走 DoH；默认只在系统 DNS
+        // 出现污染特征（Meta/Twitter 网段、Teredo、回环）时自动改为 DoH
+        // 复查，见 data/net/SourceDns.kt / PoisonIp.kt
+        .dns(SourceDns)
         .cookieJar(SourceCookieJar())
         .build()
 
