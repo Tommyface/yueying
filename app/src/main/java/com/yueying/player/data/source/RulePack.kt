@@ -452,17 +452,6 @@ object RulePack {
                 }
             }
         }
-                knownDomains = knownDomains.filterKeys { it !in untrialable }
-                if (known.isEmpty() && knownDomains.isEmpty()) {
-                    throw IllegalArgumentException(
-                        "规则包域名覆盖均不可试解析，未更新")
-                }
-            }
-        }
-                knownDomains = knownDomains.filterKeys { it !in untrialable }
-                knownProfiles = knownProfiles.filterKeys { it !in untrialable }
-            }
-        }
         // 只落盘已知源规则/域名/参数覆盖（重算 sha256），未知 id 不进包
         // 签名包原文落盘（签名/字段原样保留，重启读包再验签）；
         // 未签名包只落已知条目并重算 sha256（无覆盖时与旧格式一致）。
