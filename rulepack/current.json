@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "domains": {
+    "chunse": [
+      "https://mobile.yznmje.com/app-api/v1"
+    ],
+    "yeguo": [
+      "https://22e8d4.qnbkvocd.cc",
+      "https://blue.qnbkvocd.cc"
+    ],
+    "huangguo": [
+      "https://huangguoai.io",
+      "https://huangguodrama.io",
+      "https://f17d8.gcnvuvpqf.cc",
+      "https://thu.ebjztzjm.cc",
+      "https://pku.ebjztzjm.cc",
+      "https://fdu.ebjztzjm.cc",
+      "https://nju.ebjztzjm.cc",
+      "https://zju.ebjztzjm.cc",
+      "https://xmu.ebjztzjm.cc",
+      "https://fdu.gcnvuvpqf.cc",
+      "https://thu.gcnvuvpqf.cc",
+      "https://46a98.tzxlhplk.cc",
+      "https://d2f1636icqru0f.cloudfront.net",
+      "https://d2prlw64zv3q3a.cloudfront.net",
+      "https://nju.spvozikpe.cc"
+    ],
+    "huangguoai": [
+      "https://huangguoai.io",
+      "https://huangguodrama.io",
+      "https://f17d8.gcnvuvpqf.cc",
+      "https://thu.ebjztzjm.cc",
+      "https://pku.ebjztzjm.cc",
+      "https://fdu.ebjztzjm.cc",
+      "https://nju.ebjztzjm.cc",
+      "https://zju.ebjztzjm.cc",
+      "https://xmu.ebjztzjm.cc",
+      "https://d2f1636icqru0f.cloudfront.net",
+      "https://d2prlw64zv3q3a.cloudfront.net",
+      "https://nju.spvozikpe.cc"
+    ]
+  },
+  "rules": {},
+  "sha256": "d26068e353bc817e84c91dccbba5a5768b16d82b5d7f223756612e4b34750311"
+}
