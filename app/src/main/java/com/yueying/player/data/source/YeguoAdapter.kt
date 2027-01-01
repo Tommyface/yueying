@@ -198,8 +198,7 @@ class YeguoAdapter(override val manifest: SourceManifest) : SourceAdapter {
             "oauth_type" to "web", "language" to "zh", "via" to "pwa",
             "oauth_id" to "7d05538c4b8a5e74e82f93c0dab0163c",
             "trace_id" to "7d05538c4b8a5e74e82f93c0dab0163c")
-        val FALLBACK = listOf(
-            "https://8d047e.jledfrav.cc", "https://707fc9.jledfrav.cc",
+        val FALLBACK = listOf("https://22e8d4.qnbkvocd.cc", "https://blue.qnbkvocd.cc", "https://8d047e.jledfrav.cc", "https://707fc9.jledfrav.cc",
             "https://ab9f57.jledfrav.cc", "https://a75339.jledfrav.cc",
             "https://29d69f.jledfrav.cc", "https://3f81c2.jledfrav.cc")
     }

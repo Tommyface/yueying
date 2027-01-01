@@ -255,7 +255,8 @@ class DeclarativeAdapter(
         val jsonPaths = cfg.strList("jsonPath")
         if (jsonPaths.isNotEmpty()) {
             val root = runCatching {
-                Json.parseToJsonElement(html.trim())
+                // 宽松解析（批次H）：容忍 JSON 尾部拼接的 HTML 垃圾
+                JsonLenient.parse(html.trim())
             }.getOrNull()
             if (root != null) {
                 pickJsonField(root, jsonPaths, base)
@@ -355,7 +356,7 @@ class DeclarativeAdapter(
 
     /** JSON 列表解析：card 为 jsonpath:/JSONPath 数组定位，字段链写 $.x。 */
     private fun parseCardsJson(body: String, cfg: JsonObject): List<Item> {
-        val root = runCatching { Json.parseToJsonElement(body.trim()) }
+        val root = runCatching { JsonLenient.parse(body.trim()) }
             .getOrNull() ?: return emptyList()
         val cardSpec = (cfg.str("card") ?: "$.data")
             .removePrefix("jsonpath:")
@@ -388,7 +389,7 @@ class DeclarativeAdapter(
         cfg: JsonObject,
         ref: ItemRef,
     ): Detail {
-        val root = runCatching { Json.parseToJsonElement(body.trim()) }
+        val root = runCatching { JsonLenient.parse(body.trim()) }
             .getOrNull()
             ?: throw SourceException(SourceError.PARSE, "详情 JSON 解析失败")
         val dataSpec = cfg.str("dataPath")

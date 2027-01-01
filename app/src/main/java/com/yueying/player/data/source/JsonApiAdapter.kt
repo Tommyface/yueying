@@ -97,7 +97,8 @@ class JsonApiAdapter(
         for (base in apiBases) {
             try {
                 val body = context.getOnce(base + path, cfg.headers).body
-                return Json.parseToJsonElement(body)
+                // 宽松解析（批次H）：容忍 JSON 尾部拼接的 HTML/脚本垃圾
+                return JsonLenient.parse(body)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: SourceException) {

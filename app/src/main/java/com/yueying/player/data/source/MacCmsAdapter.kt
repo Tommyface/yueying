@@ -46,7 +46,13 @@ class MacCmsAdapter(
         for (base in manifest.baseUrls) {
             try {
                 val resp = context.getOnce("$base$apiPath?$query")
-                return json.parseToJsonElement(resp.body).jsonObject
+                // 宽松解析（批次H）：玉兔资源(apiyutu.com) 在合法 JSON 之后又拼了
+                // 一段 HTML（<script src="/template/default/assets/js/user.js">），
+                // 严格解析报 "Expected EOF after parsing, but had < instead"，
+                // 整源被判失败；按括号配平截掉尾巴后 list=10 完全正常。
+                return JsonLenient.parseObject(resp.body)
+                    ?: throw SourceException(SourceError.PARSE,
+                        "JSON 解析失败：${resp.body.take(80)}")
             } catch (e: SourceException) {
                 if (!e.mirrorRetryable) throw e // 内容不存在/需登录换域名也一样（P2-29）
                 last = e // 网络类错误才换镜像域名

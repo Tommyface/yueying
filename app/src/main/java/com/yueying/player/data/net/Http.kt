@@ -244,6 +244,13 @@ object Http {
     suspend fun getOnce(
         url: String, headers: Map<String, String>, client: OkHttpClient,
     ): HttpResponse {
+        // 显式 Cookie 头并入 cookie jar（批次H，黑桃短剧真机取证）：
+        // OkHttp 的 BridgeInterceptor 在 jar 有该域 Cookie 时会用 jar 结果**覆盖**
+        // 请求自带的 Cookie 头，规则 Cookie（heitao_age_confirmed=1）被整条丢掉，
+        // 于是内页/播放器页回年龄确认页（player_aaaa=false，len 3068 而非 1876）。
+        // 先写进 jar 再发，两个 Cookie 合并送出。
+        headers["Cookie"]?.let { runCatching {
+            (client.cookieJar as? SourceCookieJar)?.importHeader(url, it) } }
         val request = Request.Builder().url(url).apply {
             header("User-Agent", UA)
             headers.forEach { (k, v) -> header(k, v) }

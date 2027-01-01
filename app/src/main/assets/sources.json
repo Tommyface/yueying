@@ -271,12 +271,8 @@
     "type": "api",
     "enabled": true,
     "baseUrls": [
-      "https://22e8d4.hcyhkokt.cc",
-      "https://as.hcyhkokt.cc",
-      "https://22e8d4.jihhwozu.cc",
-      "https://as.jihhwozu.cc",
-      "https://blue.ekzhadks.cc",
-      "https://yeguodj.com"
+      "https://22e8d4.qnbkvocd.cc",
+      "https://blue.qnbkvocd.cc"
     ],
     "note": "线路池 + POST /api.php/api/…；响应体 AES-CBC 解密",
     "capabilities": [
