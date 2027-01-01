@@ -123,12 +123,22 @@ cp yueying-rulepack.json rulepack/current.json
 git add rulepack/current.json && git commit -m "rulepack v2" && git push
 ```
 
-托管地址（已实测 200）：
+托管地址（2027-01 实测，按可用性排序）：
 
 ```
+# 主用：gcore/fastly 镜像，国内较快且跟随 main 更新
+https://gcore.jsdelivr.net/gh/Tommyface/yueying@main/rulepack/current.json
+https://fastly.jsdelivr.net/gh/Tommyface/yueying@main/rulepack/current.json
+
+# 备用：raw（跟随 commit，最准但国内可能慢）
 https://raw.githubusercontent.com/Tommyface/yueying/main/rulepack/current.json
-https://cdn.jsdelivr.net/gh/Tommyface/yueying@main/rulepack/current.json
 ```
+
+**注意 `cdn.jsdelivr.net` 有缓存滞后**：实测主域仍返回旧版 v1，
+而 gcore/fastly 已是 v2。发布新包后先用
+`node tools/check_rulepack_urls.mjs` 确认各镜像的 version，
+再挑已同步的那个填进手机。
+如果手机报 HTTP 404/版本不升，先换镜像域名再试，别急着怀疑包坏了。
 
 ## 6. 手机上启用
 
