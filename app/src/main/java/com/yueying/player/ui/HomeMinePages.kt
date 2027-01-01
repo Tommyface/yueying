@@ -2408,6 +2408,7 @@ internal fun HomeScopeSheet(
         val keyboardVisible = WindowInsets.ime.getBottom(density) >
             WindowInsets.navigationBars.getBottom(density)
         Column(Modifier.align(Alignment.BottomCenter)
+            .avoidImeOverlap() // 批次G：Android 9 上 adjustResize 失效，实测重叠上移
             .predictiveBackSheet(scopeBackState)
             .fillMaxWidth().yueSheetWidth().padding(horizontal = 10.dp)
             .windowInsetsPadding(

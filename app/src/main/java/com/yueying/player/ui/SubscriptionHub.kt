@@ -279,6 +279,7 @@ internal fun SubscriptionDrawer(
         .predictiveBackScrim(backState)
         .clickable { onClose() }) {
         Surface(modifier = Modifier.align(Alignment.BottomCenter)
+            .avoidImeOverlap() // 批次G：订阅搜索框键盘避让（Android 9 adjustResize 失效）
             .predictiveBackSheet(backState)
             .windowInsetsPadding(
                 WindowInsets.navigationBars)

@@ -958,6 +958,7 @@ internal fun HomeSourceDrawer(
         .predictiveBackScrim(backState)
         .clickable { showSourceDrawer = false; drawerClosedAt = System.currentTimeMillis() }) {
         Surface(modifier = Modifier.align(Alignment.BottomCenter)
+            .avoidImeOverlap() // 批次G：搜源框键盘避让（Android 9 adjustResize 失效）
             .predictiveBackSheet(backState)
             .windowInsetsPadding(
                 WindowInsets.navigationBars)
