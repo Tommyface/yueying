@@ -51,7 +51,14 @@ class HuangguoAdapter(override val manifest: SourceManifest) : SourceAdapter {
     private fun coverUrl(s: String?): String? {
         if (s.isNullOrBlank()) return null
         if (s.startsWith("http")) return s
-        return "https://pic.elcvgx.com" + if (s.startsWith("/")) s else "/$s"
+        // 相对路径的兜底图床（批次J）：原写死的 pic.elcvgx.com 已彻底失效
+        // （真机 TLS 握手超时，经反代也是 530）——继续拼它只会让封面永远空白。
+        // 改为当前 API 实际返回的封面域（实测直连 200 / 250KB），
+        // 并允许规则包 profiles.img_base 覆盖。
+        val base = manifest.options["img_base"]
+            ?.takeIf { it.startsWith("https://") }?.trimEnd('/')
+            ?: "https://mvimg.dntjno.com"
+        return base + if (s.startsWith("/")) s else "/$s"
     }
 
     private fun parseVideo(o: JsonObject): Item? {

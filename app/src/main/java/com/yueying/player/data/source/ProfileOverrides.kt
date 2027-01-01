@@ -68,7 +68,19 @@ object ProfileOverrides {
         // 密钥类（站点轮换响应体加密密钥时免发版）
         "body_key",
         "body_iv",
+        // 全局类（只在 [_global] 条目下生效，见下）
+        "img_proxy",
     )
+
+    /**
+     * 全局配置条目 id：`{ "_global": { "img_proxy": "https://..." } }`。
+     * 它不对应任何源，[applyTo] 不会匹配到 manifest；由调用方（SourceRegistry）
+     * 单独读取。RulePack 的未知 id 过滤会保留它。
+     */
+    const val GLOBAL_ID = "_global"
+
+    /** 全局条目只允许这些键（其余键即使是白名单也必须在源条目下）。 */
+    val GLOBAL_KEYS: Set<String> = setOf("img_proxy")
 
     /**
      * 解析包内 profiles 对象：
@@ -106,6 +118,15 @@ object ProfileOverrides {
                 if (key !in ALLOWED_KEYS) {
                     throw IllegalArgumentException(
                         "源参数 $id 的键不在白名单：$key（允许：${ALLOWED_KEYS.sorted().joinToString(",")}）")
+                }
+                // 全局条目只收全局类键：防把 img_proxy 挂在某个源上还静默生效
+                if (id == GLOBAL_ID && key !in GLOBAL_KEYS) {
+                    throw IllegalArgumentException(
+                        "全局条目 $GLOBAL_ID 只允许 ${GLOBAL_KEYS.sorted().joinToString(",")}，不接受：$key")
+                }
+                if (id != GLOBAL_ID && key in GLOBAL_KEYS) {
+                    throw IllegalArgumentException(
+                        "键 $key 只能放在 $GLOBAL_ID 条目下（当前在 $id）")
                 }
                 val value = v.jsonPrimitive.contentOrNull
                     ?: throw IllegalArgumentException("源参数 $id.$key 必须是字符串")

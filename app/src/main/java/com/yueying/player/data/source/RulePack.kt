@@ -354,7 +354,9 @@ object RulePack {
         val byId = manifests.associateBy { it.id }
         val known = pack.rules.filterKeys { it in byId }
         var knownDomains = pack.domains.filterKeys { it in byId }
-        var knownProfiles = pack.profiles.filterKeys { it in byId }
+        var knownProfiles = pack.profiles.filterKeys {
+            it in byId || it == ProfileOverrides.GLOBAL_ID
+        }
         // 签名包不裁剪（裁剪即破坏签名）：含未知 id 直接拒绝，
         // 发布端应只签当前清单已知的源；未签名包维持丢弃未知 id 的旧行为。
         if (pack.signed && (known.size != pack.rules.size ||
@@ -414,7 +416,8 @@ object RulePack {
         // SourceRegistry 注入，用该源真实适配器）；不可试（无适配器）
         // 未签名丢弃/签名拒绝，试解析失败/超时整包不启用。
         // 与规则试解析共用 60s 总时限。
-        val coveredIds = (knownDomains.keys + knownProfiles.keys) - known.keys
+        val coveredIds = (knownDomains.keys + knownProfiles.keys) - known.keys -
+            ProfileOverrides.GLOBAL_ID
         if (coveredIds.isNotEmpty()) {
             var untrialable = mutableSetOf<String>()
             for ((index, id) in coveredIds.withIndex()) {

@@ -353,4 +353,50 @@ class RulePackPluginTest {
         assertFalse(RulePackBundle.isZip(jsonBytes))
         assertTrue(jsonBytes.toString(Charsets.UTF_8).startsWith("{\"version\":1"))
     }
+    // ---------- 全局条目 _global（批次J）----------
+
+    @Test
+    fun globalEntryAcceptsImageProxy() {
+        val obj = buildJsonObject {
+            putJsonObject(ProfileOverrides.GLOBAL_ID) {
+                put("img_proxy", "https://proxy.example.invalid")
+            }
+        }
+        val parsed = ProfileOverrides.parse(obj)
+        assertEquals("https://proxy.example.invalid",
+            parsed[ProfileOverrides.GLOBAL_ID]?.get("img_proxy"))
+    }
+
+    @Test
+    fun globalEntryRejectsNonGlobalKey() {
+        // _global 只能放全局类键，放 seg_base 这类源级键要拒绝
+        expectReject("_global 放了源级键") {
+            ProfileOverrides.parse(buildJsonObject {
+                putJsonObject(ProfileOverrides.GLOBAL_ID) {
+                    put("seg_base", "https://x.example.invalid")
+                }
+            })
+        }
+    }
+
+    @Test
+    fun sourceEntryRejectsGlobalKey() {
+        // img_proxy 挂在某个源上不生效，直接拒绝（不静默忽略）
+        expectReject("源条目放了 img_proxy") {
+            ProfileOverrides.parse(buildJsonObject {
+                putJsonObject("chunse") {
+                    put("img_proxy", "https://proxy.example.invalid")
+                }
+            })
+        }
+    }
+
+    @Test
+    fun globalEntryNotAppliedToManifest() {
+        // _global 不对应任何源：applyTo 不应改动任何 manifest
+        val m = manifest("chunse")
+        val applied = ProfileOverrides.applyTo(m, mapOf(
+            ProfileOverrides.GLOBAL_ID to mapOf("img_proxy" to "https://p.example.invalid")))
+        assertSame(m, applied)
+    }
 }

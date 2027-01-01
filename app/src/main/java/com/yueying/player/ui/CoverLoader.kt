@@ -7,6 +7,7 @@ import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import okio.Path.Companion.toOkioPath
+import com.yueying.player.data.ImageProxyInterceptor
 import com.yueying.player.data.net.Http
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Semaphore
@@ -144,11 +145,15 @@ object CoverLoader {
             .build()
     }
 
-    /** 与 Http.client 共享连接池/分发器；无 Cookie、带解密拦截器。 */
+    /** 与 Http.client 共享连接池/分发器；无 Cookie、带解密/反代拦截器。 */
     val client: OkHttpClient by lazy {
         Http.client.newBuilder()
             .cookieJar(CookieJar.NO_COOKIES)
+            // 顺序关键（批次J）：解密拦截器在外层（先看到**原始** URL，
+            // CoverCrypto.isEncrypted 靠域名判定，改写后就会失效）；
+            // 反代拦截器在内层做 URL 改写。两者都只对图片生效。
             .addInterceptor(decryptInterceptor)
+            .addInterceptor(ImageProxyInterceptor())
             .build()
     }
 

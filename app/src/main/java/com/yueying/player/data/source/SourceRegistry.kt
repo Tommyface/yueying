@@ -142,6 +142,12 @@ object SourceRegistry {
         }.getOrNull()
         val domainOverrides = activePack?.domains ?: emptyMap()
         val profileOverrides = activePack?.profiles ?: emptyMap()
+        // 全局条目（批次J）：`_global.img_proxy` 下发图片反代地址，
+        // 换 Worker 域名不用发版；缺省/安全模式 = 不启用，行为与接入前一致
+        runCatching {
+            com.yueying.player.data.ImageProxy.configure(
+                profileOverrides[ProfileOverrides.GLOBAL_ID]?.get("img_proxy"))
+        }
         // 用户删除的内置源（任务C 禁用名单）：正常/安全模式都过滤，
         // 安全模式只跳外部源、不把已删内置源放回来；恢复走管理页。
         val disabledBuiltin = runCatching {

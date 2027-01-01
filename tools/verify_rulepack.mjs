@@ -12,8 +12,9 @@ import path from 'path';
 
 const ALLOWED_KEYS = new Set([
   'api_base', 'seg_base', 'cdn_base', 'img_base',
-  'protocol', 'canon', 'ua', 'referer', 'body_key', 'body_iv',
+  'protocol', 'canon', 'ua', 'referer', 'body_key', 'body_iv', 'img_proxy',
 ]);
+const GLOBAL_KEYS = new Set(['img_proxy']);
 const MAX_ENTRY = 1024 * 1024;
 const MAX_TOTAL = 5 * 1024 * 1024;
 
@@ -137,8 +138,11 @@ function checkProfiles(profiles) {
       throw new Error('profiles ' + id + ' 须为非空对象');
     }
     if (Object.keys(kv).length > 32) throw new Error('profiles ' + id + ' 键过多');
+    const isGlobal = id === '_global';
     for (const [k, v] of Object.entries(kv)) {
       if (!/^[a-z][a-z0-9_]{0,31}$/.test(k)) throw new Error('键名不合规 ' + id + '.' + k);
+      if (isGlobal && !GLOBAL_KEYS.has(k)) throw new Error(id + '.' + k + '：全局条目只允许 img_proxy');
+      if (!isGlobal && GLOBAL_KEYS.has(k)) throw new Error(id + '.' + k + '：只能放在 _global');
       if (k === 'adapter') throw new Error('不得覆盖保留键 adapter');
       if (!ALLOWED_KEYS.has(k)) throw new Error('键不在白名单 ' + id + '.' + k);
       if (typeof v !== 'string') throw new Error('值须字符串 ' + id + '.' + k);

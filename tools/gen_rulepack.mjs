@@ -54,6 +54,8 @@ const sha256 = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex'
  * 必须 https；不许 userinfo / query / fragment / 非 443 端口 / IP 字面量 /
  * 内网后缀；单源 ≤ 32 条，整包 ≤ 128 源。
  */
+const PROXY = 'https://dhshe.tommyfac.ccwu.cc';
+
 const DOMAINS = {
   chunse: ['https://mobile.yznmje.com/app-api/v1'],
   yeguo: ['https://22e8d4.qnbkvocd.cc', 'https://blue.qnbkvocd.cc'],
@@ -67,6 +69,10 @@ const DOMAINS = {
     'https://d2f1636icqru0f.cloudfront.net',
     'https://d2prlw64zv3q3a.cloudfront.net', 'https://nju.spvozikpe.cc',
   ],
+  // ── 直连超时，走 Worker 反代（2027-01-02 实测直连不通）──
+  huakui: [PROXY + '/h/huakui.net'],
+  madou: [PROXY + '/h/madou.club'],
+  naixx: [PROXY + '/h/www.naixxzy.com'],
   huangguoai: [
     'https://huangguoai.io', 'https://huangguodrama.io',
     'https://f17d8.gcnvuvpqf.cc', 'https://thu.ebjztzjm.cc',
@@ -84,6 +90,8 @@ const DOMAINS = {
  * 不在白名单的键整包被拒（不静默忽略）。
  */
 const PROFILES = {
+  // 全局：图片反代（App 侧 ImageProxy 读它改写封面域）
+  _global: { img_proxy: PROXY },
   chunse: {
     seg_base: 'https://segs.vuvtrnw.com',
   },
@@ -95,7 +103,7 @@ const PROFILES = {
 
 const ALLOWED_KEYS = new Set([
   'api_base', 'seg_base', 'cdn_base', 'img_base',
-  'protocol', 'canon', 'ua', 'referer', 'body_key', 'body_iv',
+  'protocol', 'canon', 'ua', 'referer', 'body_key', 'body_iv', 'img_proxy',
 ]);
 
 function loadKnownIds() {
@@ -130,8 +138,10 @@ function validateDomains(domains, known) {
 
 function validateProfiles(profiles, known) {
   const bad = [];
+  const GLOBAL_KEYS = new Set(['img_proxy']);
   for (const [id, kv] of Object.entries(profiles)) {
-    if (!known.has(id)) { bad.push(id + '：不在 sources.json'); continue; }
+    const isGlobal = id === '_global';
+    if (!isGlobal && !known.has(id)) { bad.push(id + '：不在 sources.json'); continue; }
     if (typeof kv !== 'object' || Array.isArray(kv)) { bad.push(id + '：须为对象'); continue; }
     const keys = Object.keys(kv);
     if (keys.length === 0) bad.push(id + '：空对象');
@@ -140,6 +150,8 @@ function validateProfiles(profiles, known) {
       if (!/^[a-z][a-z0-9_]{0,31}$/.test(k)) bad.push(id + '.' + k + '：键名不合规');
       if (k === 'adapter') bad.push(id + '：不得覆盖保留键 adapter');
       if (!ALLOWED_KEYS.has(k)) bad.push(id + '.' + k + '：键不在白名单');
+      if (isGlobal && !GLOBAL_KEYS.has(k)) bad.push(id + '.' + k + '：全局条目只允许 img_proxy');
+      if (!isGlobal && GLOBAL_KEYS.has(k)) bad.push(id + '.' + k + '：只能放在 _global');
       if (typeof kv[k] !== 'string') bad.push(id + '.' + k + '：值须为字符串');
       else if (kv[k].length > 512) bad.push(id + '.' + k + '：值过长');
       else if (/[\x00-\x1F\x7F]/.test(kv[k])) bad.push(id + '.' + k + '：含控制字符');
