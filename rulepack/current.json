@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "domains": {
     "chunse": [
       "https://mobile.yznmje.com/app-api/v1"
@@ -40,6 +40,15 @@
       "https://nju.spvozikpe.cc"
     ]
   },
+  "profiles": {
+    "chunse": {
+      "seg_base": "https://segs.vuvtrnw.com"
+    },
+    "huangguo": {
+      "protocol": "dx150-edge-v1",
+      "canon": "huangguoai.com"
+    }
+  },
   "rules": {},
-  "sha256": "d26068e353bc817e84c91dccbba5a5768b16d82b5d7f223756612e4b34750311"
+  "sha256": "b6b1045efabfa20457a1223289f2e7a1a59b792722ed73b1c06af4875d4dde10"
 }
