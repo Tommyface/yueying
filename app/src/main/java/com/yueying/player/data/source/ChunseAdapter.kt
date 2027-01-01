@@ -14,7 +14,7 @@ import java.net.URLEncoder
  * categories() = 排序榜单 + 标签（动态抓取、失败回基础榜单）；只接公开内容。
  */
 class ChunseAdapter(override val manifest: SourceManifest) : SourceAdapter {
-    private val api = manifest.firstBase("https://mobile.opcbzrh.com/app-api/v1") // manifest 优先（P3-6）
+    private val api = manifest.firstBase("https://mobile.yznmje.com/app-api/v1") // manifest 优先（P3-6）
     @Volatile private var token = ""
     private val tokenMutex = Mutex() // 登录单飞，防并发互相覆盖 token（P1-14）
     private val tsBase = "https://segs.vuvtrnw.com"
