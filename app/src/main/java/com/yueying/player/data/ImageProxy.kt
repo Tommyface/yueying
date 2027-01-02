@@ -1,27 +1,31 @@
 package com.yueying.player.data
 
+import okhttp3.CookieJar
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
+import okhttp3.OkHttpClient
 import okhttp3.Response
+import java.io.IOException
 
 /**
- * 图片/媒体反代（批次J）：把直连超时的图床经 Cloudflare Worker 中转。
+ * 图片/媒体反代（批次J）：**直连优先，直连失败才走 Cloudflare Worker**。
  *
- * 真机取证（2027-01-02）：
- *  - `pic.elcvgx.com` 已彻底失效（TLS 握手超时，反代也 530）→ 不在代理名单，
- *    让它快速失败回落占位；代码侧已改用源返回的真实封面域
- *  - `mvimg.dntjno.com` 直连通但偶发慢，反代稳定 ~1.1s
- *  - 源站 `madou.club` / `huakui.net` / `www.naixxzy.com` 直连超时，
- *    反代后均 200 —— 这些走规则包 domains 覆盖，不走本拦截器
+ * 为什么不是「命中域名就直接改走代理」：
+ * 2027-01-02 真机实测——Worker 自定义域本身能通，但单张图耗时
+ * 6.7s / 10.8s / 20.3s / 29.3s（边缘回源抖动），超过 OkHttp 的
+ * 12s callTimeout，封面直接超时空白；而同一条 URL **直连只要 0.25s**。
+ * 把正常请求也改走代理，反而把原本好的封面拖坏了。
  *
- * 设计取舍：
- *  - **不改写全部图片**：反代吃 Worker 免费额度，只在「直连已知会失败/慢」的
- *    域名上改写（[PROXIED_HOSTS]），其它图床保持直连。
- *  - **前缀由规则包下发**：`https://<worker>/h/<host><path>`，对应
- *    `profiles._global.img_proxy`，换 Worker 域名不用发版。
- *  - **只作用于图片链路**：拦截器挂在 CoverLoader 的 client 上；源站 API
- *    走 Http.client，两条路互不干扰。
- *  - 前缀为空 = 完全关闭，行为与接入前一致（默认关）。
+ * 现行语义：
+ *  - 先按原 URL 直连（绝大多数情况 0.2~1s 完成，不碰 Worker）；
+ *  - 直连抛 IOException（超时/重置）或返回非 2xx（403 等）时，
+ *    若该 host 在 [PROXIED_HOSTS] 内，则改写为 `https://worker/h/<host><path>`
+ *    再请求一次；
+ *  - 反代前缀为空 = 只直连，行为与接入前一致（默认关）。
+ *
+ * 解密拦截器在外层（见 CoverLoader），它按**原始 URL** 判定
+ * `CoverCrypto.isEncrypted`，所以无论直连还是回退代理，解密的
+ * 域名判定都正确。
  */
 object ImageProxy {
 
@@ -36,8 +40,8 @@ object ImageProxy {
     }
 
     /**
-     * 需要走反代的 host 后缀（实测直连失败或明显慢的）。
-     * 新增条目时先确认「直连确实不行」，别把正常图床也拖进代理。
+     * 允许回退到代理的 host 后缀（与 Worker 侧白名单对齐）。
+     * 只有直连失败时才会用到它们，正常请求不经过代理。
      */
     private val PROXIED_HOSTS = listOf(
         "dntjno.com",     // 黄果/春色封面（mvimg.*）
@@ -67,20 +71,56 @@ object ImageProxy {
 }
 
 /**
- * OkHttp 拦截器：命中 [ImageProxy.PROXIED_HOSTS] 的请求改写为目标反代地址。
+ * OkHttp 拦截器：**直连优先，失败回退代理**（批次J）。
  *
- * 只挂在图片 client 上。直连失败**不重试**：改写是事前的，避免一次请求
- * 打两遍把超时叠起来。
+ * 只挂在图片 client 上（见 CoverLoader）。
  *
- * 注意挂载顺序：解密拦截器必须在外层（先看到原始 URL，
- * `CoverCrypto.isEncrypted` 靠域名判定），本拦截器在内层改写。
+ * 实现要点：
+ *  - OkHttp 的 `chain.proceed()` 只能调一次，所以「直连」用 chain，
+ *    「回退」用独立 client 的新 call（同步 execute，运行在 OkHttp
+ *    分发线程上，不占异步名额）；
+ *  - 回退 client 不带本拦截器（防递归），但仍共享 Http.client 的
+ *    DNS/连接池配置；
+ *  - 直连返回非 2xx 也算失败（防盗链 403 换代理可能就通了）；
+ *  - host 不在 [ImageProxy.PROXIED_HOSTS] 内则不做回退，直接抛原错误。
  */
 class ImageProxyInterceptor : Interceptor {
+
+    /** 回退用 client：继承 Http.client 的 DNS/超时，独立实例防递归。 */
+    private val fallbackClient: OkHttpClient by lazy {
+        Http.client.newBuilder()
+            .cookieJar(CookieJar.NO_COOKIES)
+            .build()
+    }
+
     override fun intercept(chain: Interceptor.Chain): Response {
         val req = chain.request()
-        val target = ImageProxy.proxiedUrl(req.url.toString()) ?: return chain.proceed(req)
-        val newUrl = runCatching { target.toHttpUrlOrNull() }.getOrNull()
-            ?: return chain.proceed(req)
-        return chain.proceed(req.newBuilder().url(newUrl).build())
+        val url = req.url.toString()
+        if (ImageProxy.prefix == null) return chain.proceed(req)
+
+        // 1) 直连优先
+        var direct: Response? = null
+        var directErr: IOException? = null
+        try {
+            direct = chain.proceed(req)
+        } catch (e: IOException) {
+            directErr = e
+        }
+        if (direct != null && direct.isSuccessful) return direct
+        val directCode = direct?.code
+        direct?.close()
+
+        // 2) 直连失败 → 命中名单才回退代理
+        if (!ImageProxy.shouldProxy(url)) {
+            if (directErr != null) throw directErr
+            throw IOException("图片直连失败 HTTP $directCode：$url")
+        }
+        val target = ImageProxy.rewrite(url)
+        val newUrl = target?.toHttpUrlOrNull()
+        if (newUrl == null) {
+            if (directErr != null) throw directErr
+            throw IOException("图片直连失败 HTTP $directCode，且无法改写代理：$url")
+        }
+        return fallbackClient.newCall(req.newBuilder().url(newUrl).build()).execute()
     }
 }
