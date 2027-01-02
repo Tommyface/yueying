@@ -73,6 +73,8 @@ const DOMAINS = {
   huakui: [PROXY + '/h/huakui.net'],
   madou: [PROXY + '/h/madou.club'],
   naixx: [PROXY + '/h/www.naixxzy.com'],
+  senlin: [PROXY + '/h/slapibf.com', PROXY + '/h/beiyong.slapibf.com'],
+  changzhang: [PROXY + '/h/www.changzhang.tv'],
   huangguoai: [
     'https://huangguoai.io', 'https://huangguodrama.io',
     'https://f17d8.gcnvuvpqf.cc', 'https://thu.ebjztzjm.cc',

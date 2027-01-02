@@ -42,7 +42,12 @@ object CoverCrypto {
             url.contains("lkkwip.cn") || url.contains("zdmhyg.cn") ||
             url.contains("biacea.cn") || url.contains("ljsjlr.cn") ||
             url.contains("elcvgx.com") || url.contains("bnghgs.cn") ||
-            url.contains("changheai.com") || url.contains(".bnc")
+            url.contains("changheai.com") ||
+            // 黄果/春色的新封面图床（2027-01-02 实测）：真实 JPEG/WEBP
+            // 字节前加了同套 AES-CBC 密文头，不解密就是 250KB 的黑图，
+            // Skia 报 "Failed to create image decoder with message 'unimplemented'"
+            url.contains("dntjno.com") ||
+            url.contains(".bnc")
 
     /** 按域名规则解密图片字节；非加密域名原样返回。失败抛异常。 */
     fun decrypt(url: String, raw0: ByteArray): ByteArray {
@@ -61,7 +66,7 @@ object CoverCrypto {
                         javax.crypto.spec.SecretKeySpec(
                             "525202f9149e061d".toByteArray(), "AES"))
                 }.doFinal(raw0)
-            url.contains("changheai.com") -> aesCbc(
+            url.contains("changheai.com") || url.contains("dntjno.com") -> aesCbc(
                 hex("88ce35562a6f085b53a00145444c445f"),
                 hex("d005d14d7ce6312ae54527a659be2c55"))
             url.contains("biacea.cn") || url.contains("ljsjlr.cn") ||
